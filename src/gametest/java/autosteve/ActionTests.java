@@ -128,7 +128,10 @@ class ActionTests extends GameSuite {
 		await(crafting);
 		game.waitTicks(40);
 		check(call("screen", "{}").json().get("screen").isJsonNull(), "menu left open");
-		game.getInput().pressKey(InputConstants.KEY_K);
+		// If the table was already open, it took the key press and the model still has control.
+		if (call("status", "{}").json().get("control").getAsString().equals("user")) {
+			game.getInput().pressKey(InputConstants.KEY_K);
+		}
 		command("setblock 8 -60 7 air");
 	}
 
@@ -153,7 +156,7 @@ class ActionTests extends GameSuite {
 		game.waitTicks(20);
 		call("look", "{\"direction\":\"east\"}");
 		var crafting = mcp.call("craft", "{\"item\":\"oak_stairs\",\"count\":40}");
-		game.waitFor(client -> client.gui.screen() != null);
+		game.waitFor(client -> client.screen != null);
 		game.waitTicks(3);
 		game.runOnClient(client -> client.player.closeContainer()); // what Esc does
 		check(result(crafting).equals("the crafting table was closed"), crafting.join());
@@ -165,10 +168,10 @@ class ActionTests extends GameSuite {
 		command("give @a oak_log 1");
 		game.waitTicks(20);
 		var crafting = mcp.call("craft", "{\"item\":\"oak_planks\"}");
-		game.runOnClient(client -> client.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false)));
+		game.runOnClient(client -> client.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")));
 		await(crafting);
 		game.waitTicks(10);
-		boolean stillOpen = game.computeOnClient(client -> client.gui.screen() != null);
+		boolean stillOpen = game.computeOnClient(client -> client.screen != null);
 		game.setScreen(() -> null);
 		check(stillOpen, "closed the chat");
 	}
@@ -180,8 +183,9 @@ class ActionTests extends GameSuite {
 		game.waitTicks(20);
 		game.runOnClient(client -> client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND,
 				new BlockHitResult(new Vec3(5.5, -59.5, 9.1), Direction.NORTH, new BlockPos(5, -60, 9), false)));
-		game.waitFor(client -> client.gui.screen() != null);
-		check(call("craft", "{\"item\":\"oak_planks\"}").text().contains("a menu is open"), "crafted through a chest");
+		game.waitFor(client -> client.screen != null);
+		var throughChest = call("craft", "{\"item\":\"oak_planks\"}");
+		check(throughChest.text().contains("a menu is open"), "crafted through a chest: " + throughChest.text() + game.computeOnClient(client -> client.screen));
 		game.waitTicks(10);
 		boolean serverStillOpen = world.getServer().computeOnServer(server -> {
 			var player = server.getPlayerList().getPlayers().getFirst();

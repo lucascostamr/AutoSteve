@@ -1,5 +1,10 @@
 package autosteve;
 
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.core.BlockPos;
 import com.google.gson.JsonObject;
 
 /** The model may only learn what the player could see. */
@@ -132,10 +137,16 @@ class SightTests extends GameSuite {
 
 	/** Both halves of a row of doors at once, without the updates that would break a lone half. */
 	private void ironDoors() {
-		for (int y : new int[] {-60, -58}) {
-			command("fill 0 " + y + " 11 10 " + y + " 11 iron_door[half=lower] strict");
-			command("fill 0 " + (y + 1) + " 11 10 " + (y + 1) + " 11 iron_door[half=upper] strict");
-		}
+		world.getServer().computeOnServer(server -> {
+			for (int x = 0; x <= 10; x++) {
+				for (int y : new int[] {-60, -59, -58, -57}) {
+					var half = y % 2 == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER;
+					server.overworld().setBlock(new BlockPos(x, y, 11), Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.HALF, half),
+							Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+				}
+			}
+			return null;
+		});
 		command("fill 0 -56 11 10 -56 11 stone");
 	}
 

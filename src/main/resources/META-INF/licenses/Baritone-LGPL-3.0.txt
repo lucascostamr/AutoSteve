@@ -1,4 +1,4 @@
-This jar contains Baritone 1.20.0, unmodified (https://github.com/cabaletta/baritone), licensed under the LGPL-3.0.
+This jar contains Baritone 1.11.2, unmodified (https://github.com/cabaletta/baritone), licensed under the LGPL-3.0.
 
 GNU LESSER GENERAL PUBLIC LICENSE
 Version 3, 29 June 2007

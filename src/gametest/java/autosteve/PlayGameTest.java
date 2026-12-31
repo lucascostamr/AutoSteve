@@ -6,14 +6,9 @@ import com.google.gson.JsonParser;
 import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
 import java.util.concurrent.CompletableFuture;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
-@SuppressWarnings("UnstableApiUsage")
-public class PlayGameTest extends GameSuite implements FabricClientGameTest {
-	@Override
-	public void runTest(ClientGameTestContext context) {
+public class PlayGameTest extends GameSuite {
+	void runTest(ClientGameTestContext context) {
 		game = context;
 		McpClient afterLeaving;
 		WalkTests walking = new WalkTests();

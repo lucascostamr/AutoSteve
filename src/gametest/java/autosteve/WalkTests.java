@@ -2,13 +2,9 @@ package autosteve;
 
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.Window;
-import java.lang.reflect.Field;
 import java.util.concurrent.CompletableFuture;
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 
-@SuppressWarnings("UnstableApiUsage")
 class WalkTests extends GameSuite {
 	private static final String FAR = "{\"x\":60,\"y\":-60,\"z\":7}";
 
@@ -155,15 +151,7 @@ class WalkTests extends GameSuite {
 	}
 
 	private void setWindowFocused(boolean focused) {
-		game.runOnClient(client -> {
-			try {
-				Field field = Window.class.getDeclaredField("focused");
-				field.setAccessible(true);
-				field.setBoolean(client.getWindow(), focused);
-			} catch (ReflectiveOperationException e) {
-				throw new AssertionError(e);
-			}
-		});
+		game.runOnClient(client -> client.setWindowActive(focused));
 	}
 
 	private void sneakingDoesNotTakeOver() {
@@ -193,7 +181,7 @@ class WalkTests extends GameSuite {
 		McpClient.Result reply = call("go_to", FAR);
 		check(reply.error() && reply.text().contains("dead"), reply);
 		game.runOnClient(client -> client.player.respawn());
-		game.waitFor(client -> !client.player.isDeadOrDying() && client.gui.screen() == null);
+		game.waitFor(client -> !client.player.isDeadOrDying() && client.screen == null);
 	}
 
 	private void cancellingEndsTheWalk() {

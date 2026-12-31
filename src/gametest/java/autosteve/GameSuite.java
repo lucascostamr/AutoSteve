@@ -2,11 +2,8 @@ package autosteve;
 
 import com.google.gson.JsonObject;
 import java.util.concurrent.CompletableFuture;
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
 /** What every group of game tests needs: the game, the world and the model's side of the connection. */
-@SuppressWarnings("UnstableApiUsage")
 abstract class GameSuite {
 	static ClientGameTestContext game;
 	static TestSingleplayerContext world;

@@ -4,15 +4,15 @@ Lets an AI model play Minecraft as your own character, over MCP. You hand over c
 
     Claude Code --HTTP, on your computer only--> AutoSteve mod --> your player (walking by Baritone)
 
-Minecraft Java 26.3, Fabric, on Windows, macOS or Linux (tested on Linux). Use it in singleplayer or on your own
+Minecraft Java 1.21.1, Fabric, on Windows, macOS or Linux (tested on Linux). Use it in singleplayer or on your own
 server: many public servers ban automation.
 
 **NOT AN OFFICIAL MINECRAFT MOD. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
 ## Install
 
-1. Install Fabric Loader 0.20.1+ for Minecraft 26.3.
-2. Put `autosteve-0.1.0.jar` and Fabric API for 26.3 in the `mods` folder. Baritone is inside the AutoSteve jar; if you already have it as a separate mod, it must be the 1.20 "api" jar.
+1. Install Fabric Loader 0.20.1+ for Minecraft 1.21.1.
+2. Put `autosteve-0.1.0+1.21.1.jar` and Fabric API for 26.3 in the `mods` folder. Baritone is inside the AutoSteve jar; if you already have it as a separate mod, it must be the 1.11 "api" jar.
 3. Join a world and type one of these. It turns the server on and copies what your AI app needs:
 
 | Command | Copies | For |
@@ -101,7 +101,7 @@ Everything runs in a container: `make test` (a real game client on a virtual dis
 The log of the last game test is `build/client-test.log`. Tool descriptions are in
 `src/main/resources/assets/autosteve/tools.json`.
 
-- Known issue: Baritone 1.20.0 keeps threads alive, so Minecraft can linger for about 15 seconds after quitting and
+- Known issue: Baritone 1.11.2 keeps threads alive, so Minecraft can linger for about 15 seconds after quitting and
   then write a crash report. This happens after the world is saved.
 
 ## License

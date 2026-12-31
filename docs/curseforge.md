@@ -2,9 +2,9 @@
 
 **Name:** AutoSteve
 **Summary:** Let an AI play as your own character, over MCP. You stay in control.
-**Game version / loader:** 26.3, Fabric. Client side.
+**Game version / loader:** 1.21.1, Fabric. Client side.
 **License:** MIT. **Source:** https://github.com/lucascostamr/AutoSteve
-**Relations:** Fabric API (required dependency). Baritone 1.20.0 is included in the jar (LGPL-3.0).
+**Relations:** Fabric API (required dependency). Baritone 1.11.2 is included in the jar (LGPL-3.0).
 
 ## Description
 
@@ -37,4 +37,4 @@ First release.
 
 - Logo: `docs/logo.png` (512x512), ready to upload.
 - Real screenshots or your video for the gallery.
-- Creating the CurseForge account and project, and uploading `build/libs/autosteve-0.1.0.jar`.
+- Creating the CurseForge account and project, and uploading `build/libs/autosteve-0.1.0+1.21.1.jar`.

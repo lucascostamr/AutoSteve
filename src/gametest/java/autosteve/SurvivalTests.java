@@ -226,14 +226,14 @@ class SurvivalTests extends GameSuite {
 	private void menusDoNotShoot() {
 		for (int key : new int[] {InputConstants.KEY_E, InputConstants.KEY_T}) {
 			rangeWithPig();
-			int slot = game.computeOnClient(client -> client.player.getInventory().getSelectedSlot());
+			int slot = game.computeOnClient(client -> client.player.getInventory().selected);
 			var shooting = mcp.call("attack", "{\"id\":" + seen("minecraft:pig") + ",\"bow\":true}");
 			game.waitTicks(10);
 			game.getInput().pressKey(key);
 			check(result(shooting).startsWith("a menu is open"), shooting.join());
 			game.waitTicks(40);
 			check(count("minecraft:arrow") == 16, call("inventory", "{}").text());
-			check(game.computeOnClient(client -> client.player.getInventory().getSelectedSlot()) == slot, "hand moved");
+			check(game.computeOnClient(client -> client.player.getInventory().selected) == slot, "hand moved");
 			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			command("kill @e[type=!player]");
 		}
@@ -408,7 +408,7 @@ class SurvivalTests extends GameSuite {
 		game.waitTicks(60);
 		finish("use_item", "{\"item\":\"bread\"}");
 		game.waitTicks(20);
-		boolean open = game.computeOnClient(client -> client.gui.screen() != null);
+		boolean open = game.computeOnClient(client -> client.screen != null);
 		game.setScreen(() -> null);
 		command("setblock 5 -57 7 air");
 		check(!open, "opened the chest");

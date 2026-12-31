@@ -24,6 +24,8 @@ dependencies {
 	// Nested inside our jar, so there is nothing else to download. Its license is in META-INF/licenses.
 	modImplementation 'baritone:baritone-api-fabric:1.11.2'
 	include 'baritone:baritone-api-fabric:1.11.2'
+	// The library packed inside Baritone. An installed game loads it from there; the development game does not.
+	runtimeOnly files('libs/nether-pathfinder-1.4.1.jar')
 }
 
 processResources {
@@ -33,3 +35,27 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach { options.release = 21 }
+
+sourceSets {
+	gametest {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
+	}
+}
+
+loom {
+	mods {
+		'autosteve' { sourceSet sourceSets.main }
+		'autosteve-test' { sourceSet sourceSets.gametest }
+	}
+	runs {
+		// The game tests, in a game of their own. ./gradlew runClientGameTest
+		clientGameTest {
+			client()
+			source sourceSets.gametest
+			runDir 'build/run/clientGameTest'
+			vmArg "-Dautosteve.sdkClient=${file('test-client/client.mjs')}"
+			vmArg '-Dautosteve.maxWaitSeconds=6'
+		}
+	}
+}
