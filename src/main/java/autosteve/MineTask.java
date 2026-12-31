@@ -11,7 +11,7 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -162,17 +162,17 @@ final class MineTask extends Task {
 		int best = java.util.stream.IntStream.range(0, slots).boxed()
 				.max(Comparator.<Integer, Boolean>comparing(slot -> drops(inventory.getItem(slot), state))
 						.thenComparing(slot -> inventory.getItem(slot).getDestroySpeed(state))
-						.thenComparing(slot -> slot == inventory.getSelectedSlot())
+						.thenComparing(slot -> slot == inventory.selected)
 						.thenComparing(slot -> slot < 9))
 				.orElseThrow();
 		if (!drops(inventory.getItem(best), state)) {
 			return false;
 		}
 		if (best < 9) {
-			inventory.setSelectedSlot(best);
+			inventory.selected = best;
 		} else {
-			client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId, best, inventory.getSelectedSlot(),
-					ContainerInput.SWAP, client.player);
+			client.gameMode.handleInventoryMouseClick(client.player.inventoryMenu.containerId, best, inventory.selected,
+					ClickType.SWAP, client.player);
 		}
 		return true;
 	}

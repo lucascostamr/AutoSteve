@@ -53,7 +53,7 @@ final class UseItemTask extends Task {
 		// The key is held only to keep eating. Without this it would also click whatever is under the crosshair.
 		((MinecraftAccessor) client).setRightClickDelay(4);
 		if (ticks++ == 0) {
-			if (client.gui.screen() != null) {
+			if (client.screen != null) {
 				return "a menu is open, close it first";
 			}
 			if (!holdItem(item)) {

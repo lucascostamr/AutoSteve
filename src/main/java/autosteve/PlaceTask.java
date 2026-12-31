@@ -91,7 +91,7 @@ final class PlaceTask extends Task {
 		if (clicked > 0) {
 			return confirm(target);
 		}
-		if (client.gui.screen() != null || client.player.containerMenu != client.player.inventoryMenu) {
+		if (client.screen != null || client.player.containerMenu != client.player.inventoryMenu) {
 			return "a menu is open, close it first";
 		}
 		if (client.player.getBoundingBox().intersects(new AABB(target))) {

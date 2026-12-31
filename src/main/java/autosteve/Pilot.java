@@ -65,8 +65,8 @@ final class Pilot {
 		status.addProperty("food", player.getFoodData().getFoodLevel());
 		status.addProperty("armor", player.getArmorValue());
 		status.addProperty("holding", BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()).toString());
-		status.addProperty("time_of_day", player.level().getOverworldClockTime() % 24000);
-		status.addProperty("dimension", player.level().dimension().identifier().toString());
+		status.addProperty("time_of_day", player.level().getDayTime() % 24000);
+		status.addProperty("dimension", player.level().dimension().location().toString());
 		status.addProperty("control", userInControl ? "user" : "model");
 		status.addProperty("air", Math.max(0, player.getAirSupply() * 100 / player.getMaxAirSupply()));
 		status.add("threats", defense.threats());
@@ -116,7 +116,7 @@ final class Pilot {
 		if (userInControl) {
 			userInControl = false;
 			unreported = null;
-			client.player.sendOverlayMessage(Component.translatable("autosteve.control.model"));
+			client.player.displayClientMessage(Component.translatable("autosteve.control.model"), true);
 			return;
 		}
 		takeOver();
@@ -260,7 +260,7 @@ final class Pilot {
 		userInControl = true;
 		end("user took over");
 		baritone().getPathingBehavior().forceCancel(); // the user's keys must work at once, even mid-jump
-		client.player.sendOverlayMessage(Component.translatable("autosteve.control.user"));
+		client.player.displayClientMessage(Component.translatable("autosteve.control.user"), true);
 	}
 
 	private void leaveWorld() {

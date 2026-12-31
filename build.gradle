@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version '1.20.2'
+	id 'net.fabricmc.fabric-loom-remap' version '1.20.2'
 }
 
 repositories {
@@ -18,20 +18,12 @@ repositories {
 
 dependencies {
 	minecraft "com.mojang:minecraft:${minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 	// Nested inside our jar, so there is nothing else to download. Its license is in META-INF/licenses.
-	implementation files('libs/baritone-api-fabric-1.20.0.jar')
-	include 'baritone:baritone-api-fabric:1.20.0'
-}
-
-fabricApi {
-	configureTests {
-		createSourceSet = true
-		modId = 'autosteve-test'
-		enableGameTests = false
-		enableClientGameTests = true
-	}
+	modImplementation 'baritone:baritone-api-fabric:1.11.2'
+	include 'baritone:baritone-api-fabric:1.11.2'
 }
 
 processResources {
@@ -40,9 +32,4 @@ processResources {
 	filesMatching('fabric.mod.json') { expand 'version': version }
 }
 
-tasks.withType(JavaCompile).configureEach { options.release = 25 }
-
-loom.runs.named('clientGameTest') {
-	vmArg "-Dautosteve.sdkClient=${file('test-client/client.mjs')}"
-	vmArg '-Dautosteve.maxWaitSeconds=6'
-}
+tasks.withType(JavaCompile).configureEach { options.release = 21 }

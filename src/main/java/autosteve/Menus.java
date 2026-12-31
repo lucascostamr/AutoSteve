@@ -21,7 +21,7 @@ final class Menus {
 
 	JsonObject read() {
 		JsonObject reply = new JsonObject();
-		Screen screen = client.gui.screen();
+		Screen screen = client.screen;
 		if (screen == null) {
 			reply.add("screen", JsonNull.INSTANCE);
 			return reply;
@@ -51,14 +51,14 @@ final class Menus {
 
 	/** Closes anything but the menus that pause the game, which are the user's. */
 	JsonObject close() {
-		Screen screen = client.gui.screen();
+		Screen screen = client.screen;
 		if (screen != null && screen.isPauseScreen()) {
 			return Tools.error("This is the user's game menu. Ask them to close it.");
 		}
 		if (screen instanceof AbstractContainerScreen<?>) {
 			client.player.closeContainer();
 		} else if (screen != null) {
-			client.gui.setScreen(null);
+			client.setScreen(null);
 		}
 		return read();
 	}

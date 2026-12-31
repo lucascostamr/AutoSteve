@@ -91,8 +91,8 @@ final class ShootTask extends Task {
 			return false;
 		}
 		var inventory = client.player.getInventory();
-		if (inventory.getSelectedSlot() == awaySlot) {
-			inventory.setSelectedSlot(bowSlot);
+		if (inventory.selected == awaySlot) {
+			inventory.selected = bowSlot;
 		}
 		bowSlot = -1;
 		return true;
@@ -107,10 +107,10 @@ final class ShootTask extends Task {
 		hold(client.options.keyUse, false);
 		if (client.player != null && client.player.isUsingItem()) {
 			var inventory = client.player.getInventory();
-			bowSlot = inventory.getSelectedSlot();
+			bowSlot = inventory.selected;
 			awaySlot = (bowSlot + 1) % 9;
 			tidyTicks = 0;
-			inventory.setSelectedSlot(awaySlot);
+			inventory.selected = awaySlot;
 			client.player.stopUsingItem();
 		}
 	}
@@ -135,7 +135,7 @@ final class ShootTask extends Task {
 		if (target.isDeadOrDying()) {
 			return eyes.sees(target) ? "done" : "lost sight of it";
 		}
-		if (client.gui.screen() != null) {
+		if (client.screen != null) {
 			return "a menu is open, close it first";
 		}
 		if (client.player.getHealth() <= LOW_HEALTH) {
@@ -172,7 +172,7 @@ final class ShootTask extends Task {
 		} else if (client.player.getTicksUsingItem() >= TICKS_TO_DRAW) {
 			// The arrow flies where the game was last told the player looks, and the mouse may have moved since.
 			client.getConnection().send(new ServerboundMovePlayerPacket.Rot(client.player.getYRot(), client.player.getXRot(),
-					client.player.onGround(), client.player.horizontalCollision));
+					client.player.onGround()));
 			drawing = null;
 			client.gameMode.releaseUsingItem(client.player);
 			hold(client.options.keyUse, false);

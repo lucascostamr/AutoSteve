@@ -177,7 +177,7 @@ final class Tools {
 		Integer count = args.has("count") ? args.get("count").getAsInt() : null;
 		Integer to = args.has("to") ? args.get("to").getAsInt() : null;
 		String problem = Items.move(client, args.get("from").getAsInt(), to, flag(args, "drop"), count);
-		return problem != null ? error(problem) : client.gui.screen() == null ? pack.inventory() : menus.read();
+		return problem != null ? error(problem) : client.screen == null ? pack.inventory() : menus.read();
 	}
 
 	private JsonObject respawn() {

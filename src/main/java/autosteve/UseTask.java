@@ -57,7 +57,7 @@ final class UseTask extends Task {
 
 	@Override
 	void report(JsonObject reply) {
-		reply.addProperty("menu_open", client.gui.screen() != null);
+		reply.addProperty("menu_open", client.screen != null);
 	}
 
 	@Override
@@ -65,7 +65,7 @@ final class UseTask extends Task {
 		if (clicked > 0) {
 			return ++clicked < TICKS_TO_ANSWER ? null : "done";
 		}
-		if (client.gui.screen() != null) {
+		if (client.screen != null) {
 			return "a menu is open, close it first";
 		}
 		if (item != null && !holdItem(item)) {
@@ -101,7 +101,7 @@ final class UseTask extends Task {
 		}
 		stopWalking();
 		lookAt(point);
-		client.gameMode.interact(client.player, entity, new EntityHitResult(entity, point), InteractionHand.MAIN_HAND);
+		client.gameMode.interact(client.player, entity, InteractionHand.MAIN_HAND);
 		clicked = 1;
 		return null;
 	}

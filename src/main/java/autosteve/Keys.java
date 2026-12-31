@@ -12,7 +12,7 @@ import java.util.TreeSet;
 import java.util.stream.Stream;
 import autosteve.mixin.KeyMappingAccessor;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -46,10 +46,10 @@ final class Keys {
 			LOG.warn("Could not read {}, so no key is approved", file, e);
 		}
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
-				ClientCommands.literal("autosteve")
+				ClientCommandManager.literal("autosteve")
 						.then(command("allow", true))
 						.then(command("deny", false))
-						.then(ClientCommands.literal("list").executes(run -> {
+						.then(ClientCommandManager.literal("list").executes(run -> {
 							run.getSource().sendFeedback(Component.literal(
 									approved.isEmpty() ? "No key is approved." : String.join(", ", approved)));
 							return 1;
@@ -58,7 +58,7 @@ final class Keys {
 
 	private com.mojang.brigadier.builder.LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> command(
 			String name, boolean allow) {
-		return ClientCommands.literal(name).then(ClientCommands.argument("id", StringArgumentType.greedyString())
+		return ClientCommandManager.literal(name).then(ClientCommandManager.argument("id", StringArgumentType.greedyString())
 				.suggests((run, suggestions) -> {
 					Arrays.stream(client.options.keyMappings).map(KeyMapping::getName)
 							.filter(id -> id.startsWith(suggestions.getRemaining())).forEach(suggestions::suggest);
@@ -109,7 +109,7 @@ final class Keys {
 		if (!approved(id)) {
 			return "The user has not approved this key. Ask them to type /autosteve allow " + id + " in the game.";
 		}
-		if (client.gui.screen() != null) {
+		if (client.screen != null) {
 			return "A menu is open, so controls do nothing. Use close_screen first.";
 		}
 		release();

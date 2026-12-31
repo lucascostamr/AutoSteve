@@ -81,8 +81,8 @@ final class AttackTask extends Task {
 		IntStream.range(0, 9).boxed()
 				.filter(slot -> !bystander || !inventory.getItem(slot).is(ItemTags.SWORDS))
 				.max(java.util.Comparator.<Integer>comparingDouble(slot -> damage(inventory.getItem(slot)))
-						.thenComparing(slot -> slot == inventory.getSelectedSlot()))
-				.ifPresent(inventory::setSelectedSlot);
+						.thenComparing(slot -> slot == inventory.selected))
+				.ifPresent(slot -> inventory.selected = slot);
 	}
 
 	@Override

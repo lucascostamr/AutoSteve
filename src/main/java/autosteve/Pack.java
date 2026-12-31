@@ -57,7 +57,7 @@ final class Pack {
 		for (KeyMapping mapping : client.options.keyMappings) {
 			String id = mapping.getName();
 			String name = Component.translatable(id).getString();
-			String category = mapping.getCategory().label().getString();
+			String category = Component.translatable(mapping.getCategory()).getString();
 			if (!matches(query, id, name, category)) {
 				continue;
 			}
@@ -90,7 +90,7 @@ final class Pack {
 			}
 		}
 		JsonObject reply = new JsonObject();
-		reply.addProperty("selected_slot", inventory.getSelectedSlot());
+		reply.addProperty("selected_slot", inventory.selected);
 		reply.add("items", slots);
 		return reply;
 	}

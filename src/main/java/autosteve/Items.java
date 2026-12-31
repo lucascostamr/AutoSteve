@@ -2,7 +2,7 @@ package autosteve;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -43,25 +43,25 @@ final class Items {
 			}
 		}
 		if (drop && count == null) {
-			click(client, menu, source, 1, ContainerInput.THROW);
+			click(client, menu, source, 1, ClickType.THROW);
 		} else if (drop) {
 			for (int i = 0; i < count && menu.getSlot(source).hasItem(); i++) {
-				click(client, menu, source, 0, ContainerInput.THROW);
+				click(client, menu, source, 0, ClickType.THROW);
 			}
 		} else if (to == null) {
-			click(client, menu, source, 0, ContainerInput.QUICK_MOVE);
+			click(client, menu, source, 0, ClickType.QUICK_MOVE);
 		} else if (target != source) {
-			click(client, menu, source, 0, ContainerInput.PICKUP);
+			click(client, menu, source, 0, ClickType.PICKUP);
 			if (count == null) {
-				click(client, menu, target, 0, ContainerInput.PICKUP);
+				click(client, menu, target, 0, ClickType.PICKUP);
 			} else {
 				for (int i = 0; i < count && !menu.getCarried().isEmpty(); i++) {
-					click(client, menu, target, 1, ContainerInput.PICKUP);
+					click(client, menu, target, 1, ClickType.PICKUP);
 				}
 			}
 			// Whatever is left goes back where the stack came from.
 			if (!menu.getCarried().isEmpty()) {
-				click(client, menu, source, 0, ContainerInput.PICKUP);
+				click(client, menu, source, 0, ClickType.PICKUP);
 			}
 		}
 		return null;
@@ -101,7 +101,7 @@ final class Items {
 		return slot == 40 ? 45 : 44 - slot;
 	}
 
-	private static void click(Minecraft client, AbstractContainerMenu menu, int slot, int button, ContainerInput input) {
-		client.gameMode.handleContainerInput(menu.containerId, slot, button, input, client.player);
+	private static void click(Minecraft client, AbstractContainerMenu menu, int slot, int button, ClickType input) {
+		client.gameMode.handleInventoryMouseClick(menu.containerId, slot, button, input, client.player);
 	}
 }

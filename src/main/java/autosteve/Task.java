@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -90,7 +90,7 @@ abstract class Task {
 	/** Puts a carried item in the hand. @return false if the player has none */
 	boolean holdItem(String id) {
 		var inventory = client.player.getInventory();
-		if (is(inventory.getSelectedItem(), id)) {
+		if (is(inventory.getSelected(), id)) {
 			return true;
 		}
 		if (client.player.containerMenu != client.player.inventoryMenu) {
@@ -101,10 +101,10 @@ abstract class Task {
 				continue;
 			}
 			if (slot < 9) {
-				inventory.setSelectedSlot(slot);
+				inventory.selected = slot;
 			} else {
-				client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId, slot, inventory.getSelectedSlot(),
-						ContainerInput.SWAP, client.player);
+				client.gameMode.handleInventoryMouseClick(client.player.inventoryMenu.containerId, slot, inventory.selected,
+						ClickType.SWAP, client.player);
 			}
 			return true;
 		}

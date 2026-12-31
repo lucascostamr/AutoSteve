@@ -72,8 +72,8 @@ final class Eyes {
 	/** Which way the eyes point, and how wide they see (as tangents of half the angle). */
 	private record Frame(Vec3 forward, Vec3 right, Vec3 up, double width, double height) {
 		static Frame of(float pitch, float yaw, double width, double height) {
-			Vec3 forward = Entity.calculateViewVector(pitch, yaw);
-			Vec3 right = Entity.calculateViewVector(0, yaw + 90);
+			Vec3 forward = Vec3.directionFromRotation(pitch, yaw);
+			Vec3 right = Vec3.directionFromRotation(0, yaw + 90);
 			return new Frame(forward, right, right.cross(forward), width, height);
 		}
 

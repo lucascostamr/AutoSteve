@@ -28,7 +28,7 @@ final class Defense {
 
 	/** @param idle whether nothing else is using the hands, so the weapon can be chosen */
 	void tick(boolean idle) {
-		if (client.gui.screen() != null || client.player.isUsingItem() || client.player.isDeadOrDying()) {
+		if (client.screen != null || client.player.isUsingItem() || client.player.isDeadOrDying()) {
 			return;
 		}
 		for (Entity entity : client.level.entitiesForRendering()) {

@@ -26,7 +26,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -58,18 +58,18 @@ final class McpServer {
 		this.client = client;
 		this.tools = tools;
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
-				ClientCommands.literal("autosteve")
-						.then(ClientCommands.literal("on").executes(run -> {
+				ClientCommandManager.literal("autosteve")
+						.then(ClientCommandManager.literal("on").executes(run -> {
 							run.getSource().sendFeedback(Component.literal(turnOn("json")));
 							return 1;
-						}).then(ClientCommands.literal("claude").executes(run -> {
+						}).then(ClientCommandManager.literal("claude").executes(run -> {
 							run.getSource().sendFeedback(Component.literal(turnOn("claude")));
 							return 1;
-						})).then(ClientCommands.literal("stdio").executes(run -> {
+						})).then(ClientCommandManager.literal("stdio").executes(run -> {
 							run.getSource().sendFeedback(Component.literal(turnOn("stdio")));
 							return 1;
 						})))
-						.then(ClientCommands.literal("off").executes(run -> {
+						.then(ClientCommandManager.literal("off").executes(run -> {
 							run.getSource().sendFeedback(Component.literal(turnOff()));
 							return 1;
 						}))));

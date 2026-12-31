@@ -5,11 +5,11 @@ import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.AbstractCraftingMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.RecipeBookMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Crafts through the recipe book, opening a crafting table first when the recipe needs one. */
@@ -20,7 +20,7 @@ final class CraftTask extends Task {
 
 	private final String item;
 	private final int count;
-	private final RecipeDisplayEntry recipe;
+	private final RecipeHolder<?> recipe;
 	/** Null when the recipe fits the inventory grid. */
 	private final BlockPos table;
 	private int made;
@@ -29,7 +29,7 @@ final class CraftTask extends Task {
 	private boolean openedTable;
 	private boolean sawTable;
 
-	CraftTask(String item, int count, RecipeDisplayEntry recipe, BlockPos table) {
+	CraftTask(String item, int count, RecipeHolder<?> recipe, BlockPos table) {
 		this.item = item;
 		this.count = count;
 		this.recipe = recipe;
@@ -100,27 +100,26 @@ final class CraftTask extends Task {
 			return sawTable ? "the crafting table was closed" : openTable();
 		}
 		sawTable = table != null;
-		AbstractCraftingMenu menu = table == null ? client.player.inventoryMenu : (AbstractCraftingMenu) client.player.containerMenu;
+		RecipeBookMenu<?, ?> menu = table == null ? client.player.inventoryMenu : (CraftingMenu) client.player.containerMenu;
 		if (client.player.containerMenu != menu) {
 			return "a menu is open, close it first";
 		}
 		if (placedAt == 0) {
-			client.gameMode.handlePlaceRecipe(menu.containerId, recipe.id(), false);
+			client.gameMode.handlePlaceRecipe(menu.containerId, recipe, false);
 			placedAt = ticks;
 			return null;
 		}
 		if (ticks - placedAt < TICKS_TO_ANSWER) {
 			return null;
 		}
-		ItemStack result = menu.getResultSlot().getItem();
+		ItemStack result = menu.getSlot(menu.getResultSlotIndex()).getItem();
 		if (result.isEmpty()) {
 			return made >= count ? "done" : "missing ingredients";
 		}
 		int before = client.player.getInventory().countItem(result.getItem());
 		int size = result.getCount();
-		client.gameMode.handleContainerInput(menu.containerId, menu.getResultSlot().index, 0, ContainerInput.QUICK_MOVE, client.player);
-		if (client.player.getInventory().countItem(recipe.resultItems(net.minecraft.world.item.crafting.display.SlotDisplayContext
-				.fromLevel(client.level)).getFirst().getItem()) <= before) {
+		client.gameMode.handleInventoryMouseClick(menu.containerId, menu.getResultSlotIndex(), 0, ClickType.QUICK_MOVE, client.player);
+		if (client.player.getInventory().countItem(recipe.value().getResultItem(client.level.registryAccess()).getItem()) <= before) {
 			return "the inventory is full";
 		}
 		made += size;
