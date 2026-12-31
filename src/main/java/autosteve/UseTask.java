@@ -101,7 +101,11 @@ final class UseTask extends Task {
 		}
 		stopWalking();
 		lookAt(point);
-		client.gameMode.interact(client.player, entity, InteractionHand.MAIN_HAND);
+		// The same two steps as a right click: the exact spot first, for armour stands and the like, then the creature.
+		if (!client.gameMode.interactAt(client.player, entity, new EntityHitResult(entity, point), InteractionHand.MAIN_HAND)
+				.consumesAction()) {
+			client.gameMode.interact(client.player, entity, InteractionHand.MAIN_HAND);
+		}
 		clicked = 1;
 		return null;
 	}
