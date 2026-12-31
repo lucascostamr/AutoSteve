@@ -39,4 +39,9 @@ public final class AutoSteve implements ClientModInitializer {
 		});
 		new McpServer(client, tools);
 	}
+
+	/** For the mixin. */
+	public static boolean stopBowFromFiring() {
+		return ShootTask.stopFiring();
+	}
 }

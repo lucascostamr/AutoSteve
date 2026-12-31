@@ -2,6 +2,6 @@
   "required": true,
   "package": "autosteve.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["KeyMappingAccessor", "MinecraftAccessor", "MinecraftMixin"],
+  "client": ["KeyMappingAccessor", "MinecraftAccessor", "MinecraftMixin", "MultiPlayerGameModeMixin"],
   "injectors": { "defaultRequire": 1 }
 }

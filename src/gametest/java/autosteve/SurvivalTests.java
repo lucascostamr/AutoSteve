@@ -32,6 +32,7 @@ class SurvivalTests extends GameSuite {
 		test("attack shoots a distant creature with a bow", this::shoots);
 		test("the bow is not fired past someone who could be hit", this::sparesWhoIsInTheWay);
 		test("taking over while the bow is drawn does not shoot", this::takeoverDoesNotShoot);
+		test("opening a menu or the chat while the bow is drawn does not shoot", this::menusDoNotShoot);
 		test("respawn brings the player back", this::respawns);
 		command("clear @a");
 		command("kill @e[type=item]");
@@ -220,6 +221,22 @@ class SurvivalTests extends GameSuite {
 		check(count("minecraft:arrow") == 16, call("inventory", "{}").text());
 		game.getInput().pressKey(InputConstants.KEY_K);
 		command("kill @e[type=!player]");
+	}
+
+	private void menusDoNotShoot() {
+		for (int key : new int[] {InputConstants.KEY_E, InputConstants.KEY_T}) {
+			rangeWithPig();
+			int slot = game.computeOnClient(client -> client.player.getInventory().getSelectedSlot());
+			var shooting = mcp.call("attack", "{\"id\":" + seen("minecraft:pig") + ",\"bow\":true}");
+			game.waitTicks(10);
+			game.getInput().pressKey(key);
+			check(result(shooting).startsWith("a menu is open"), shooting.join());
+			game.waitTicks(40);
+			check(count("minecraft:arrow") == 16, call("inventory", "{}").text());
+			check(game.computeOnClient(client -> client.player.getInventory().getSelectedSlot()) == slot, "hand moved");
+			game.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			command("kill @e[type=!player]");
+		}
 	}
 
 	/** A pig well beyond arm's reach, and a bow in the backpack. */
