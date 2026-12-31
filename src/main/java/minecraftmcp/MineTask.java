@@ -39,9 +39,13 @@ final class MineTask extends Task {
 		this.left = new ArrayDeque<>(blocks);
 	}
 
+	static String key(List<BlockPos> blocks, boolean digging) {
+		return "mine " + blocks + " " + digging;
+	}
+
 	@Override
 	String key() {
-		return "mine " + blocks + " " + digging;
+		return key(blocks, digging);
 	}
 
 	@Override
@@ -122,8 +126,8 @@ final class MineTask extends Task {
 		if (ticks == 1) {
 			walkTo(new GoalGetToBlock(pos));
 		} else if (ticks > TICKS_TO_REACH || ticks > 10 && !walking()) {
-			// The reason stays vague on purpose: naming what is in the way could reveal a block never seen.
-			skip(pos, client.level.getBlockState(pos).isAir() ? "it is not there any more" : "no clear view of it from anywhere reachable");
+			// The same words whatever is there now: anything more would reveal what cannot be seen.
+			skip(pos, "no clear view of it from anywhere reachable");
 		}
 	}
 
@@ -133,7 +137,8 @@ final class MineTask extends Task {
 		}
 		ItemEntity drop = null;
 		for (var entity : client.level.entitiesForRendering()) {
-			if (entity instanceof ItemEntity item && client.player.hasLineOfSight(item)
+			if (entity instanceof ItemEntity item
+					&& Eyes.clearLine(client.level, client.player.getEyePosition(), item.getBoundingBox().getCenter())
 					&& mined.stream().anyMatch(pos -> item.position().closerThan(Vec3.atCenterOf(pos), 3))
 					&& (drop == null || item.distanceTo(client.player) < drop.distanceTo(client.player))) {
 				drop = item;

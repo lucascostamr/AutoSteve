@@ -48,6 +48,7 @@ Moving, chat, commands and the K key can never be approved. Approvals are saved 
 
 `look` casts lines of sight from your character's eyes; `find` and `mine` only know what those reached. Things to know:
 
+- Sight passes through water, glass, bars and things you can walk through. Everything else hides what is behind it.
 - The rays form a grid, so a thin or distant block can be missed until looked at again from closer.
 - Looking in another direction, or `around`, does not turn your character on screen.
 - Route planning (Baritone) still reads loaded terrain, so a path may use a cave that was never seen.

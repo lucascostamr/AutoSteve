@@ -18,7 +18,11 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.PowderSnowBlock;
+import net.minecraft.world.level.block.TintedGlassBlock;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
@@ -191,7 +195,10 @@ final class Eyes {
 		}
 		BlockState state = level.getBlockState(pos);
 		if (state.isAir()) {
-			memory.remove(pos);
+			// In the dark an empty space looks like anything else, so what was there stays remembered.
+			if (memory.containsKey(pos) && lit(pos)) {
+				memory.remove(pos);
+			}
 			return null;
 		}
 		if (state.getBlock() instanceof LiquidBlock) {
@@ -204,15 +211,42 @@ final class Eyes {
 			return null;
 		}
 		see(pos, state, pos.relative(hit.getDirection()), view);
-		boolean opaque = state.canOcclude() || state.getBlock() instanceof LeavesBlock;
-		return opaque ? true : null;
+		return blocksSight(level, state, pos) ? true : null;
+	}
+
+	/**
+	 * For a block the line has touched. Only glass, bars and things that can be walked through let it pass: the game's
+	 * own "occludes" flag is also off for doors, shulker boxes and others that hide what is behind them.
+	 */
+	private static boolean blocksSight(ClientLevel level, BlockState state, BlockPos pos) {
+		Block block = state.getBlock();
+		if (block instanceof TransparentBlock && !(block instanceof TintedGlassBlock) || block instanceof IronBarsBlock) {
+			return false;
+		}
+		return block instanceof PowderSnowBlock || !state.getCollisionShape(level, pos).isEmpty();
+	}
+
+	/** Whether nothing that hides things lies between the two points. */
+	static boolean clearLine(ClientLevel level, Vec3 from, Vec3 to) {
+		return BlockGetter.traverseBlocks(from, to, level, (world, pos) -> {
+			BlockState state = world.getBlockState(pos);
+			if (state.isAir()) {
+				return null;
+			}
+			if (state.getBlock() instanceof LiquidBlock) {
+				return state.getFluidState().getType().isSame(Fluids.WATER) ? null : false;
+			}
+			return state.getShape(world, pos).clip(from, to, pos) != null && blocksSight(world, state, pos) ? false : null;
+		}, world -> true);
+	}
+
+	private boolean lit(BlockPos space) {
+		return client.level.getMaxLocalRawBrightness(space) > 0 || client.player.hasEffect(MobEffects.NIGHT_VISION);
 	}
 
 	/** A block shows if light reaches the space in front of it. */
 	private void see(BlockPos pos, BlockState state, BlockPos front, View view) {
-		boolean lit = state.getLightEmission() > 0 || client.level.getMaxLocalRawBrightness(front) > 0
-				|| client.player.hasEffect(MobEffects.NIGHT_VISION);
-		if (!lit) {
+		if (state.getLightEmission() == 0 && !lit(front)) {
 			view.dark++;
 			return;
 		}
@@ -252,12 +286,12 @@ final class Eyes {
 		for (Entity entity : client.level.entitiesForRendering()) {
 			Vec3 offset = entity.getBoundingBox().getCenter().subtract(eyes);
 			if (entity == player || offset.length() > range || entity.isInvisible()
-					|| frames.stream().noneMatch(frame -> frame.contains(offset)) || !player.hasLineOfSight(entity)) {
+					|| frames.stream().noneMatch(frame -> frame.contains(offset))
+					|| !clearLine(client.level, eyes, entity.getEyePosition())
+							&& !clearLine(client.level, eyes, entity.getBoundingBox().getCenter())) {
 				continue;
 			}
-			boolean lit = client.level.getMaxLocalRawBrightness(entity.blockPosition()) > 0
-					|| player.hasEffect(MobEffects.NIGHT_VISION);
-			if (lit) {
+			if (lit(entity.blockPosition())) {
 				visible.add(entity);
 			}
 		}

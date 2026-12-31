@@ -11,6 +11,7 @@ class SightTests extends GameSuite {
 		test("hidden blocks and creatures stay hidden", this::hiddenThingsStayHidden);
 		test("what is behind you is only seen when looking there", this::behindNeedsLookingThere);
 		test("glass can be seen through", this::glassIsSeenThrough);
+		test("solid blocks with see-through rules in the game still hide", this::oddBlocksHideThings);
 		test("unlit blocks are only reported as dark", this::darkBlocksAreNotNamed);
 	}
 
@@ -73,6 +74,34 @@ class SightTests extends GameSuite {
 		check(view.contains("minecraft:glass") && view.contains("minecraft:lapis_block"), view);
 		command("fill " + WALL + " air");
 		command("setblock 5 -59 13 air");
+	}
+
+	private void oddBlocksHideThings() {
+		for (String wall : new String[] {"shulker_box", "iron_door", "powder_snow", "tinted_glass", "lava"}) {
+			command("setblock 5 -59 13 ancient_debris");
+			command("summon pig 7.5 -60 13.5 {NoAI:1b}");
+			if (wall.equals("iron_door")) {
+				ironDoors();
+			} else {
+				command("fill " + WALL + " " + wall);
+			}
+			game.waitTicks(5);
+			String view = call("look", "{}").text();
+			command("fill " + WALL + " air");
+			command("tp @e[type=pig] 0 -200 0");
+			command("setblock 5 -59 13 air");
+			game.waitTicks(40);
+			check(!view.contains("ancient_debris") && !view.contains("minecraft:pig"), wall + ": " + view);
+		}
+	}
+
+	/** Both halves of a row of doors at once, without the updates that would break a lone half. */
+	private void ironDoors() {
+		for (int y : new int[] {-60, -58}) {
+			command("fill 0 " + y + " 11 10 " + y + " 11 iron_door[half=lower] strict");
+			command("fill 0 " + (y + 1) + " 11 10 " + (y + 1) + " 11 iron_door[half=upper] strict");
+		}
+		command("fill 0 -56 11 10 -56 11 stone");
 	}
 
 	private void darkBlocksAreNotNamed() {

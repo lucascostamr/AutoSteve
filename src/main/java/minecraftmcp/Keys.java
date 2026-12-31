@@ -33,6 +33,7 @@ final class Keys {
 	private final Set<String> approved = new TreeSet<>();
 	private KeyMapping held;
 	private int heldFor;
+	private boolean wasDown;
 
 	Keys(Minecraft client, KeyMapping controlKey) {
 		this.client = client;
@@ -114,6 +115,7 @@ final class Keys {
 		release();
 		held = mapping;
 		heldFor = 0;
+		wasDown = mapping.isDown();
 		KeyMappingAccessor accessor = (KeyMappingAccessor) mapping;
 		accessor.setClickCount(accessor.getClickCount() + 1);
 		mapping.setDown(true);
@@ -129,6 +131,10 @@ final class Keys {
 	void release() {
 		if (held != null) {
 			held.setDown(false);
+			// With "toggle" on, letting go does nothing and only a second press puts the key back.
+			if (held.isDown() != wasDown) {
+				held.setDown(true);
+			}
 			held = null;
 		}
 	}

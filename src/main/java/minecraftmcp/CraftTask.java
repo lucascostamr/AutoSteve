@@ -26,6 +26,7 @@ final class CraftTask extends Task {
 	private int ticks;
 	private int placedAt;
 	private boolean openedTable;
+	private boolean sawTable;
 
 	CraftTask(String item, int count, RecipeDisplayEntry recipe, BlockPos table) {
 		this.item = item;
@@ -34,9 +35,13 @@ final class CraftTask extends Task {
 		this.table = table;
 	}
 
+	static String key(String item, int count) {
+		return "craft " + item + " " + count;
+	}
+
 	@Override
 	String key() {
-		return "craft " + item + " " + count;
+		return key(item, count);
 	}
 
 	@Override
@@ -65,17 +70,31 @@ final class CraftTask extends Task {
 
 	@Override
 	void cleanUp() {
-		if (openedTable && client.player.containerMenu instanceof CraftingMenu) {
+		// Closing also hands the ingredients left in the grid back to the player, for the inventory grid too.
+		if (table == null ? client.player.containerMenu == client.player.inventoryMenu : client.player.containerMenu instanceof CraftingMenu) {
 			client.player.closeContainer();
 		}
+	}
+
+	@Override
+	boolean tidyUp() {
+		if (!openedTable || sawTable) {
+			return true;
+		}
+		if (!(client.player.containerMenu instanceof CraftingMenu)) {
+			return false;
+		}
+		client.player.closeContainer();
+		return true;
 	}
 
 	@Override
 	String tick() {
 		ticks++;
 		if (table != null && !(client.player.containerMenu instanceof CraftingMenu)) {
-			return openTable();
+			return sawTable ? "the crafting table was closed" : openTable();
 		}
+		sawTable = table != null;
 		AbstractCraftingMenu menu = table == null ? client.player.inventoryMenu : (AbstractCraftingMenu) client.player.containerMenu;
 		if (client.player.containerMenu != menu) {
 			return "a menu is open, close it first";

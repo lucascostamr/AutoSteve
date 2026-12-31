@@ -41,6 +41,11 @@ abstract class Task {
 	void cleanUp() {
 	}
 
+	/** Called for a moment after the task ends, for what the server had not answered yet. @return true when nothing is left */
+	boolean tidyUp() {
+		return true;
+	}
+
 	static IBaritone baritone() {
 		return BaritoneAPI.getProvider().getPrimaryBaritone();
 	}

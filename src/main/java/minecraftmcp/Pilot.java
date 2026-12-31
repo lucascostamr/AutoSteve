@@ -26,6 +26,9 @@ final class Pilot {
 	/** A task that failed while nobody was waiting, and how. Reported when the model asks for it again. */
 	private Task unreported;
 	private String unreportedResult;
+	/** The task that just ended, while it may still have something to put away. */
+	private Task finished;
+	private int tidyTicks;
 	private boolean userInControl = true;
 	private boolean userAllowsBreaking;
 	private boolean userAllowsPlacing;
@@ -52,17 +55,31 @@ final class Pilot {
 
 	/** Asking for what is already under way continues it instead of starting over. */
 	CompletableFuture<JsonObject> run(Task next) {
-		Task ended = unreported;
+		CompletableFuture<JsonObject> same = resume(next.key());
+		if (same != null) {
+			return same;
+		}
 		unreported = null;
-		if (ended != null && ended.key().equals(next.key())) {
+		end("replaced");
+		start(next);
+		return await();
+	}
+
+	/** The answer for a task that was already asked for, or null if this one is new. */
+	CompletableFuture<JsonObject> resume(String key) {
+		if (unreported != null && unreported.key().equals(key)) {
+			Task ended = unreported;
+			unreported = null;
 			return CompletableFuture.completedFuture(result(ended, unreportedResult));
 		}
-		if (task != null && task.key().equals(next.key())) {
-			task.reply.complete(result(task, "still working")); // only the latest caller waits
-		} else {
-			end("replaced");
-			start(next);
+		if (task == null || !task.key().equals(key)) {
+			return null;
 		}
+		task.reply.complete(result(task, "still working")); // only the latest caller waits
+		return await();
+	}
+
+	private CompletableFuture<JsonObject> await() {
 		task.reply = new CompletableFuture<>();
 		task.waitingSince = System.nanoTime();
 		return task.reply;
@@ -89,6 +106,9 @@ final class Pilot {
 			leaveWorld();
 			return;
 		}
+		if (finished != null && (finished.tidyUp() || ++tidyTicks > 40)) {
+			finished = null;
+		}
 		if (!userInControl && movesByHand()) {
 			takeOver();
 			return;
@@ -113,6 +133,7 @@ final class Pilot {
 
 	private void start(Task next) {
 		task = next;
+		finished = null;
 		task.health = client.player.getHealth();
 		Settings settings = BaritoneAPI.getSettings();
 		userAllowsBreaking = settings.allowBreak.value;
@@ -153,7 +174,11 @@ final class Pilot {
 	private CompletableFuture<JsonObject> release() {
 		Task ended = task;
 		task = null;
-		ended.cleanUp();
+		if (client.player != null) {
+			ended.cleanUp();
+			finished = ended;
+			tidyTicks = 0;
+		}
 		baritone().getPathingBehavior().cancelEverything();
 		BaritoneAPI.getSettings().allowBreak.value = userAllowsBreaking;
 		BaritoneAPI.getSettings().allowPlace.value = userAllowsPlacing;

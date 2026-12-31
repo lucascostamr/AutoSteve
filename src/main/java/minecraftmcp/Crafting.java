@@ -16,8 +16,7 @@ final class Crafting {
 	}
 
 	/** @return the task, or a string saying why the item cannot be crafted */
-	static Object plan(Minecraft client, Eyes eyes, String item, int count) {
-		String id = item.contains(":") ? item : "minecraft:" + item;
+	static Object plan(Minecraft client, Eyes eyes, String id, int count) {
 		var context = SlotDisplayContext.fromLevel(client.level);
 		var known = client.player.getRecipeBook().getCollections().stream()
 				.flatMap(collection -> collection.getRecipes().stream())

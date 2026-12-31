@@ -87,15 +87,23 @@ final class Tools {
 			JsonArray xyz = element.getAsJsonArray();
 			BlockPos pos = new BlockPos(xyz.get(0).getAsBigDecimal().intValueExact(), xyz.get(1).getAsBigDecimal().intValueExact(),
 					xyz.get(2).getAsBigDecimal().intValueExact());
-			if (!eyes.remembers(pos)) {
-				return done(error("Only blocks seen with look can be mined, and nothing was seen at " + pos.toShortString() + "."));
-			}
 			blocks.add(pos);
 		}
 		if (blocks.isEmpty() || blocks.size() > 32) {
 			return done(error("Give between 1 and 32 blocks."));
 		}
-		return pilot.run(new MineTask(blocks, flag(args, "allow_digging")));
+		boolean digging = flag(args, "allow_digging");
+		// Asked again, the blocks already broken are no longer remembered, so this comes before checking them.
+		CompletableFuture<JsonObject> same = pilot.resume(MineTask.key(blocks, digging));
+		if (same != null) {
+			return same;
+		}
+		for (BlockPos pos : blocks) {
+			if (!eyes.remembers(pos)) {
+				return done(error("Only blocks seen with look can be mined, and nothing was seen at " + pos.toShortString() + "."));
+			}
+		}
+		return pilot.run(new MineTask(blocks, digging));
 	}
 
 	private CompletableFuture<JsonObject> craft(JsonObject args) {
@@ -104,7 +112,14 @@ final class Tools {
 			return done(refusal);
 		}
 		int count = args.has("count") ? args.get("count").getAsInt() : 1;
-		Object plan = Crafting.plan(client, eyes, text(args, "item"), count);
+		String item = text(args, "item");
+		String id = item.contains(":") ? item : "minecraft:" + item;
+		// Asked again, the ingredients may be used up already, so this comes before planning.
+		CompletableFuture<JsonObject> same = pilot.resume(CraftTask.key(id, count));
+		if (same != null) {
+			return same;
+		}
+		Object plan = Crafting.plan(client, eyes, id, count);
 		return plan instanceof Task task ? pilot.run(task) : done(error((String) plan));
 	}
 

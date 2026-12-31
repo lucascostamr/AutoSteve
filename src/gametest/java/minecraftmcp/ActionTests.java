@@ -1,6 +1,7 @@
 package minecraftmcp;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Mining and crafting, using only what the player has seen and unlocked. */
 class ActionTests extends GameSuite {
@@ -12,6 +13,10 @@ class ActionTests extends GameSuite {
 		test("craft uses the inventory grid", this::craftsByHand);
 		test("craft walks to a seen crafting table for big recipes", this::craftsAtTable);
 		test("craft says why it cannot", this::explainsImpossibleCrafting);
+		test("asking again continues mining even after looking", this::continuesMining);
+		test("taking over right after craft leaves no menu open", this::takeoverLeavesNoMenu);
+		test("stopping a craft keeps the ingredients", this::stoppingKeepsIngredients);
+		test("closing the crafting table ends the craft", this::closingTheTableEndsCrafting);
 		command("clear @a");
 	}
 
@@ -58,7 +63,7 @@ class ActionTests extends GameSuite {
 		check(result(mining).equals("user took over"), mining);
 		game.waitTicks(200);
 		check(call("look", "{}").text().contains("minecraft:obsidian"), "kept mining");
-		game.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_K);
+		game.getInput().pressKey(InputConstants.KEY_K);
 		command("setblock 5 -60 10 air");
 	}
 
@@ -89,6 +94,62 @@ class ActionTests extends GameSuite {
 		game.waitTicks(10);
 		check(call("craft", "{\"item\":\"oak_planks\"}").text().contains("missing ingredients"), "no ingredients");
 		check(call("craft", "{\"item\":\"beacon\"}").text().contains("no unlocked recipe"), "unknown recipe");
+	}
+
+	private void continuesMining() {
+		command("clear @a");
+		command("give @a diamond_pickaxe");
+		command("setblock 5 -60 10 obsidian");
+		game.waitTicks(10);
+		call("look", "{}");
+		String blocks = "{\"blocks\":[[5,-60,10]]}";
+		check(call("mine", blocks).text().contains("still working"), "finished too fast");
+		call("look", "{}");
+		check(finish("mine", blocks).get("mined").getAsInt() == 1, "did not continue");
+	}
+
+	private void takeoverLeavesNoMenu() {
+		command("clear @a");
+		command("give @a oak_planks 6");
+		command("setblock 8 -60 7 crafting_table");
+		game.waitTicks(20);
+		call("look", "{\"direction\":\"east\"}");
+		var crafting = mcp.call("craft", "{\"item\":\"oak_stairs\"}");
+		game.waitTicks(1);
+		game.getInput().pressKey(InputConstants.KEY_K);
+		await(crafting);
+		game.waitTicks(40);
+		check(call("screen", "{}").json().get("screen").isJsonNull(), "menu left open");
+		game.getInput().pressKey(InputConstants.KEY_K);
+		command("setblock 8 -60 7 air");
+	}
+
+	private void stoppingKeepsIngredients() {
+		for (int delay = 1; delay <= 7; delay += 2) {
+			command("clear @a");
+			command("give @a oak_log 2");
+			game.waitTicks(20);
+			var crafting = mcp.call("craft", "{\"item\":\"oak_planks\",\"count\":8}");
+			game.waitTicks(delay);
+			call("stop", "{}");
+			await(crafting);
+			game.waitTicks(10);
+			check(count("minecraft:oak_log") * 4 + count("minecraft:oak_planks") == 8, delay + ": " + call("inventory", "{}").text());
+		}
+	}
+
+	private void closingTheTableEndsCrafting() {
+		command("clear @a");
+		command("give @a oak_planks 60");
+		command("setblock 8 -60 7 crafting_table");
+		game.waitTicks(20);
+		call("look", "{\"direction\":\"east\"}");
+		var crafting = mcp.call("craft", "{\"item\":\"oak_stairs\",\"count\":40}");
+		game.waitFor(client -> client.gui.screen() != null);
+		game.waitTicks(3);
+		game.runOnClient(client -> client.player.closeContainer()); // what Esc does
+		check(result(crafting).equals("the crafting table was closed"), crafting.join());
+		command("setblock 8 -60 7 air");
 	}
 
 	/** Asks again while the answer is "still working", as the model is told to. */

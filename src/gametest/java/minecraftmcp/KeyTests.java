@@ -15,6 +15,7 @@ class KeyTests extends GameSuite {
 		test("an approved key opens a menu that can be read and closed", this::pressReadClose);
 		test("some keys can never be approved", this::someKeysAreNeverPressed);
 		test("pressing keys needs control", this::needsControl);
+		test("a toggled key is not left pressed", this::toggleKeysAreRestored);
 		mcpkeys("deny key.inventory");
 	}
 
@@ -56,6 +57,16 @@ class KeyTests extends GameSuite {
 		check(refused.error() && refused.text().contains("control"), refused);
 		check(call("close_screen", "{}").error(), "closed without control");
 		game.getInput().pressKey(InputConstants.KEY_K);
+	}
+
+	private void toggleKeysAreRestored() {
+		mcpkeys("allow key.attack");
+		game.runOnClient(client -> client.options.toggleAttack().set(true));
+		check(!call("press_key", "{\"id\":\"key.attack\"}").error(), "not pressed");
+		game.waitTicks(10);
+		check(!game.computeOnClient(client -> client.options.keyAttack.isDown()), "attack stayed down");
+		game.runOnClient(client -> client.options.toggleAttack().set(false));
+		mcpkeys("deny key.attack");
 	}
 
 	/** Typed by the user in the game. The model has no way to send commands. */
