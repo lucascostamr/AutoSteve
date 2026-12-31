@@ -37,6 +37,6 @@ public final class AutoSteve implements ClientModInitializer {
 			tools.tick();
 			pilot.tick();
 		});
-		GameSocket.start(tools);
+		new McpServer(client, tools);
 	}
 }

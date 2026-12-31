@@ -2,17 +2,22 @@
 
 Lets an AI model play Minecraft as your own character, over MCP. You hand over control and take it back at any time.
 
-    Claude Code --stdio--> server/server.ts --Unix socket--> Fabric mod --> your player (walking by Baritone)
+    Claude Code --HTTP, on your computer only--> AutoSteve mod --> your player (walking by Baritone)
 
-Minecraft Java 26.3, Fabric, Linux. Use it in singleplayer or on your own server: many public servers ban automation.
+Minecraft Java 26.3, Fabric, on Windows, macOS or Linux (tested on Linux). Use it in singleplayer or on your own
+server: many public servers ban automation.
+
+**NOT AN OFFICIAL MINECRAFT MOD. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
 ## Install
 
-1. `make build`
-2. Install Fabric Loader 0.20.1+ for Minecraft 26.3.
-3. Put these in the `mods` folder: `build/libs/autosteve-0.1.0.jar`, `libs/baritone-api-fabric-1.20.0.jar`,
-   and Fabric API for 26.3.
-4. Run `claude` in this folder: `.mcp.json` connects it to the game (Node 24+). No other folder gets the tools.
+1. Install Fabric Loader 0.20.1+ for Minecraft 26.3.
+2. Put `autosteve-0.1.0.jar` and Fabric API for 26.3 in the `mods` folder. Baritone is inside the AutoSteve jar; if you
+   already have it as a separate mod, the newer copy is used.
+3. Join a world and type `/autosteve on`. The command that connects Claude Code is now in your clipboard.
+4. Paste it in a terminal, in the folder where you want the tools, and run `claude` there.
+
+`/autosteve off` closes the connection again. The game remembers the setting.
 
 ## Play
 
@@ -67,11 +72,23 @@ Moving, chat, commands and the K key can never be approved. Approvals are saved 
 - Looking in another direction, or `around`, does not turn your character on screen.
 - Route planning (Baritone) still reads loaded terrain, so a path may use a cave that was never seen.
 
+## Privacy and security
+
+- Off until you type `/autosteve on`. While off, nothing can connect.
+- It only listens on `127.0.0.1` (this computer), only answers callers with your secret token, and refuses web pages.
+- While it is on, the connected AI can read what your character can see, your inventory, mods and controls, even before
+  you press K. What it reads goes to whoever runs that AI (with Claude Code, Anthropic). Acting needs K.
+- The token is in `config/autosteve.json`. Delete that file to get a new one; change `port` there if 25599 is taken.
+
 ## Develop
 
-Everything runs in a container: `make test` (server test, then a real game client on a virtual display), `make build`.
-The log of the last game test is `build/client-test.log`.
+Everything runs in a container: `make test` (a real game client on a virtual display), `make build`.
+The log of the last game test is `build/client-test.log`. Tool descriptions are in
+`src/main/resources/assets/autosteve/tools.json`.
 
-- The socket is `$XDG_RUNTIME_DIR/autosteve.sock`. That directory is private to your user, so there is no token.
 - Known issue: Baritone 1.20.0 keeps threads alive, so Minecraft can linger for about 15 seconds after quitting and
   then write a crash report. This happens after the world is saved.
+
+## License
+
+MIT. The jar includes [Baritone](https://github.com/cabaletta/baritone), unmodified, under the LGPL-3.0.

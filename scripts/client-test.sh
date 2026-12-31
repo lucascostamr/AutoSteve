@@ -13,4 +13,3 @@ sleep 3 # let the game finish stopping
 kill $run 2>/dev/null
 grep -E 'PASSED|error:|Unexpected:|Failed to create|Timed out|went wrong|gametest.*(Exception|Error)|^Caused by' "$log" | sort -u | cut -c1-600 | head -80
 grep -q 'ALL GAME TESTS PASSED' "$log" || exit 1
-[ ! -e "$XDG_RUNTIME_DIR/autosteve.sock" ] || { echo 'FAILED: the socket outlived the game'; exit 1; }

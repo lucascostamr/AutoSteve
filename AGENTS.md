@@ -2,6 +2,7 @@
 
 See README.md for the architecture and commands (`make test`, `make build`; never run Gradle or npm on the host).
 
+- `McpServer` speaks MCP; `tools.json` describes the tools and `Tools` runs them.
 - `Tools` is the only way in for the model and refuses anything it does not list.
 - All game state is read and changed on the client thread. Calls arrive through the queue in `Tools`.
 - The model must never learn about blocks the player could not see. This also applies to error messages.

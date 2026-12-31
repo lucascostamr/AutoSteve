@@ -5,13 +5,27 @@
   "name": "AutoSteve",
   "description": "Lets an AI model play as your own character, with you in control.",
   "environment": "client",
-  "entrypoints": { "client": ["autosteve.AutoSteve"] },
-  "mixins": ["autosteve.mixins.json"],
+  "entrypoints": {
+    "client": [
+      "autosteve.AutoSteve"
+    ]
+  },
+  "mixins": [
+    "autosteve.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.3",
     "java": ">=25",
     "fabric-api": "*",
     "baritone": "~1.20.0"
+  },
+  "authors": [
+    "lucascostamr"
+  ],
+  "license": "MIT",
+  "contact": {
+    "sources": "https://github.com/lucascostamr/AutoSteve",
+    "issues": "https://github.com/lucascostamr/AutoSteve/issues"
   }
 }
