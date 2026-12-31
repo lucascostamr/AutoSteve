@@ -18,7 +18,10 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.AbstractBannerBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.PowderSnowBlock;
 import net.minecraft.world.level.block.TintedGlassBlock;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -48,6 +52,8 @@ final class Eyes {
 	/** Insertion order is the order of last sighting, so the oldest is forgotten first. */
 	private final Map<BlockPos, Seen> memory = new LinkedHashMap<>();
 	private ClientLevel rememberedLevel;
+	/** Refreshed at the start of each look. */
+	private final List<AABB> paintings = new ArrayList<>();
 
 	Eyes(Minecraft client) {
 		this.client = client;
@@ -89,6 +95,13 @@ final class Eyes {
 		forgetOtherWorlds();
 		LocalPlayer player = client.player;
 		View view = new View();
+		paintings.clear();
+		for (Entity entity : client.level.entitiesForRendering()) {
+			// Block rays pass through entities, and a painting covers as much as a wall.
+			if (BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("minecraft:painting")) {
+				paintings.add(entity.getBoundingBox());
+			}
+		}
 		List<Frame> frames = frames(direction);
 		for (Frame frame : frames) {
 			cast(frame, view);
@@ -210,6 +223,9 @@ final class Eyes {
 		if (hit == null) {
 			return null;
 		}
+		if (behindPainting(eyes, hit.getLocation())) {
+			return true;
+		}
 		see(pos, state, pos.relative(hit.getDirection()), view);
 		return blocksSight(level, state, pos) ? true : null;
 	}
@@ -223,7 +239,12 @@ final class Eyes {
 		if (block instanceof TransparentBlock && !(block instanceof TintedGlassBlock) || block instanceof IronBarsBlock) {
 			return false;
 		}
-		return block instanceof PowderSnowBlock || !state.getCollisionShape(level, pos).isEmpty();
+		// These can be walked through, at least in part, and still hide things.
+		if (block instanceof PowderSnowBlock || block instanceof SnowLayerBlock || block instanceof AbstractBannerBlock
+				|| block instanceof SignBlock) {
+			return true;
+		}
+		return !state.getCollisionShape(level, pos).isEmpty();
 	}
 
 	/** Whether nothing that hides things lies between the two points. */
@@ -238,6 +259,10 @@ final class Eyes {
 			}
 			return state.getShape(world, pos).clip(from, to, pos) != null && blocksSight(world, state, pos) ? false : null;
 		}, world -> true);
+	}
+
+	private boolean behindPainting(Vec3 from, Vec3 to) {
+		return paintings.stream().anyMatch(box -> box.clip(from, to).isPresent());
 	}
 
 	private boolean lit(BlockPos space) {
@@ -288,7 +313,8 @@ final class Eyes {
 			if (entity == player || offset.length() > range || entity.isInvisible()
 					|| frames.stream().noneMatch(frame -> frame.contains(offset))
 					|| !clearLine(client.level, eyes, entity.getEyePosition())
-							&& !clearLine(client.level, eyes, entity.getBoundingBox().getCenter())) {
+							&& !clearLine(client.level, eyes, entity.getBoundingBox().getCenter())
+					|| !paintings.contains(entity.getBoundingBox()) && behindPainting(eyes, entity.getBoundingBox().getCenter())) {
 				continue;
 			}
 			if (lit(entity.blockPosition())) {

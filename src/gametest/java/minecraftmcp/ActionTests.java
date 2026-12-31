@@ -16,6 +16,8 @@ class ActionTests extends GameSuite {
 		test("asking again continues mining even after looking", this::continuesMining);
 		test("taking over right after craft leaves no menu open", this::takeoverLeavesNoMenu);
 		test("stopping a craft keeps the ingredients", this::stoppingKeepsIngredients);
+		test("crafting leaves the user's own screens alone", this::keepsUserScreens);
+		test("a stopped craft closes its table even if a walk follows", this::closesTableBeforeWalking);
 		test("closing the crafting table ends the craft", this::closingTheTableEndsCrafting);
 		command("clear @a");
 	}
@@ -149,6 +151,35 @@ class ActionTests extends GameSuite {
 		game.waitTicks(3);
 		game.runOnClient(client -> client.player.closeContainer()); // what Esc does
 		check(result(crafting).equals("the crafting table was closed"), crafting.join());
+		command("setblock 8 -60 7 air");
+	}
+
+	private void keepsUserScreens() {
+		command("clear @a");
+		command("give @a oak_log 1");
+		game.waitTicks(20);
+		var crafting = mcp.call("craft", "{\"item\":\"oak_planks\"}");
+		game.runOnClient(client -> client.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false)));
+		await(crafting);
+		game.waitTicks(10);
+		boolean stillOpen = game.computeOnClient(client -> client.gui.screen() != null);
+		game.setScreen(() -> null);
+		check(stillOpen, "closed the chat");
+	}
+
+	private void closesTableBeforeWalking() {
+		command("clear @a");
+		command("give @a oak_planks 6");
+		command("setblock 8 -60 7 crafting_table");
+		game.waitTicks(20);
+		call("look", "{\"direction\":\"east\"}");
+		var crafting = mcp.call("craft", "{\"item\":\"oak_stairs\"}");
+		game.waitTicks(1);
+		call("stop", "{}");
+		call("go_to", "{\"x\":5,\"y\":-60,\"z\":9}");
+		await(crafting);
+		game.waitTicks(40);
+		check(call("screen", "{}").json().get("screen").isJsonNull(), "menu left open");
 		command("setblock 8 -60 7 air");
 	}
 

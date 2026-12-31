@@ -121,6 +121,9 @@ final class Pilot {
 			return;
 		}
 		task.health = client.player.getHealth();
+		if (finished != null) {
+			return; // let the last task put its things away first
+		}
 		String outcome = task.tick();
 		if (outcome != null) {
 			end(outcome);
@@ -133,7 +136,6 @@ final class Pilot {
 
 	private void start(Task next) {
 		task = next;
-		finished = null;
 		task.health = client.player.getHealth();
 		Settings settings = BaritoneAPI.getSettings();
 		userAllowsBreaking = settings.allowBreak.value;
@@ -176,8 +178,10 @@ final class Pilot {
 		task = null;
 		if (client.player != null) {
 			ended.cleanUp();
-			finished = ended;
-			tidyTicks = 0;
+			if (finished == null) {
+				finished = ended;
+				tidyTicks = 0;
+			}
 		}
 		baritone().getPathingBehavior().cancelEverything();
 		BaritoneAPI.getSettings().allowBreak.value = userAllowsBreaking;

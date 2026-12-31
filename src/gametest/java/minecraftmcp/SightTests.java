@@ -11,6 +11,7 @@ class SightTests extends GameSuite {
 		test("hidden blocks and creatures stay hidden", this::hiddenThingsStayHidden);
 		test("what is behind you is only seen when looking there", this::behindNeedsLookingThere);
 		test("glass can be seen through", this::glassIsSeenThrough);
+		test("snow layers and paintings hide what is behind them", this::thinThingsHideThings);
 		test("solid blocks with see-through rules in the game still hide", this::oddBlocksHideThings);
 		test("unlit blocks are only reported as dark", this::darkBlocksAreNotNamed);
 	}
@@ -93,6 +94,27 @@ class SightTests extends GameSuite {
 			game.waitTicks(40);
 			check(!view.contains("ancient_debris") && !view.contains("minecraft:pig"), wall + ": " + view);
 		}
+	}
+
+	private void thinThingsHideThings() {
+		command("setblock 5 -61 11 ancient_debris");
+		command("setblock 5 -60 11 snow");
+		game.waitTicks(5);
+		String view = call("look", "{}").text();
+		command("setblock 5 -60 11 air");
+		command("setblock 5 -61 11 grass_block");
+		check(!view.contains("ancient_debris"), "through snow: " + view);
+
+		command("fill " + WALL + " stone");
+		command("setblock 5 -59 11 air");
+		command("setblock 5 -59 12 ancient_debris");
+		command("summon painting 5 -59 10 {facing:2b,variant:\"minecraft:kebab\"}");
+		game.waitTicks(10);
+		view = call("look", "{}").text();
+		command("kill @e[type=painting]");
+		command("fill " + WALL + " air");
+		command("setblock 5 -59 12 air");
+		check(!view.contains("ancient_debris"), "through a painting: " + view);
 	}
 
 	/** Both halves of a row of doors at once, without the updates that would break a lone half. */

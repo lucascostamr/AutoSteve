@@ -3,6 +3,7 @@ package minecraftmcp;
 import baritone.api.pathing.goals.GoalGetToBlock;
 import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractCraftingMenu;
 import net.minecraft.world.inventory.ContainerInput;
@@ -70,8 +71,11 @@ final class CraftTask extends Task {
 
 	@Override
 	void cleanUp() {
-		// Closing also hands the ingredients left in the grid back to the player, for the inventory grid too.
-		if (table == null ? client.player.containerMenu == client.player.inventoryMenu : client.player.containerMenu instanceof CraftingMenu) {
+		if (table == null) {
+			// Has the server hand back whatever is left in the grid, without closing anything on the user's screen.
+			client.player.connection.send(new ServerboundContainerClosePacket(client.player.inventoryMenu.containerId));
+		} else if (openedTable && client.player.containerMenu instanceof CraftingMenu) {
+			// A table the user opened stays open.
 			client.player.closeContainer();
 		}
 	}
