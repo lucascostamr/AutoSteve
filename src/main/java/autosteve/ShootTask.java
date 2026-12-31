@@ -115,6 +115,10 @@ final class ShootTask extends Task {
 		}
 	}
 
+	static void forget() {
+		drawing = null;
+	}
+
 	/** @return whether a drawn bow was put away, so it must not be let go of */
 	static boolean stopFiring() {
 		if (drawing == null) {

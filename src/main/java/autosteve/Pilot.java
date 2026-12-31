@@ -281,6 +281,7 @@ final class Pilot {
 				tidyTicks = 0;
 			}
 		}
+		ShootTask.forget(); // a disconnect mid-draw skips cleanUp
 		baritone().getPathingBehavior().cancelEverything();
 		BaritoneAPI.getSettings().allowBreak.value = userAllowsBreaking;
 		BaritoneAPI.getSettings().allowPlace.value = userAllowsPlacing;
