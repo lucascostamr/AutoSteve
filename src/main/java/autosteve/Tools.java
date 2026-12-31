@@ -156,12 +156,16 @@ final class Tools {
 
 	private CompletableFuture<JsonObject> attack(JsonObject args) {
 		int id = args.get("id").getAsInt();
-		return act(AttackTask.key(id), () -> {
+		boolean bow = flag(args, "bow");
+		return act(bow ? ShootTask.key(id) : AttackTask.key(id), () -> {
 			Entity entity = client.level.getEntity(id);
 			if (!(entity instanceof LivingEntity living) || living.isDeadOrDying() || !eyes.hasReported(id) || !eyes.sees(living)) {
 				return "No creature with that id is in sight. Use look.";
 			}
-			return living instanceof Player ? "Players are never attacked." : new AttackTask(eyes, living);
+			if (living instanceof Player) {
+				return "Players are never attacked.";
+			}
+			return bow ? new ShootTask(eyes, living) : new AttackTask(eyes, living);
 		});
 	}
 

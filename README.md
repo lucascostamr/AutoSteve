@@ -74,6 +74,8 @@ Moving, chat, commands and the K key can never be approved. Approvals are saved 
 
 ## Fair play
 
+With a bow, `attack` aims by itself, and holds fire if someone else could be hit. Crossbows are not supported.
+
 `mine` may move a tool from your backpack to your hand, swapping places with what you held.
 
 `look` casts lines of sight from your character's eyes; `find` and `mine` only know what those reached. Things to know:

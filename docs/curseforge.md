@@ -9,7 +9,7 @@
 ## Description
 
 AutoSteve lets an AI assistant, through any app that supports MCP, play Minecraft **as you**: walk, mine, build, craft, use chests and
-furnaces, eat and fight monsters. Press **K** to hand over control; move or press K to take it back.
+furnaces, eat, shoot a bow and fight monsters. Press **K** to hand over control; move or press K to take it back.
 
 **Fair play:** the AI only knows the blocks your character has had in sight. No X-ray. It never attacks players.
 
@@ -35,6 +35,6 @@ First release.
 
 ## Still needed from you
 
-- A square logo, at least 400x400. Make it yourself or use a screenshot.
+- Logo: `docs/logo.png` (512x512), ready to upload.
 - Real screenshots or your video for the gallery.
 - Creating the CurseForge account and project, and uploading `build/libs/autosteve-0.1.0.jar`.

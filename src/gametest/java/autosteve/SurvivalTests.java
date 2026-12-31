@@ -29,6 +29,9 @@ class SurvivalTests extends GameSuite {
 		test("running low on air sends the player up", this::surfaces);
 		test("under a ceiling the player swims back the way it came", this::swimsBack);
 		test("self-defence does not sweep a villager", this::sparesBystanders);
+		test("attack shoots a distant creature with a bow", this::shoots);
+		test("the bow is not fired past someone who could be hit", this::sparesWhoIsInTheWay);
+		test("taking over while the bow is drawn does not shoot", this::takeoverDoesNotShoot);
 		test("respawn brings the player back", this::respawns);
 		command("clear @a");
 		command("kill @e[type=item]");
@@ -188,6 +191,45 @@ class SurvivalTests extends GameSuite {
 		check(call("status", "{}").json().get("armor").getAsInt() == 2, call("status", "{}").text());
 		check(count("minecraft:dirt") == 6, call("inventory", "{}").text());
 		command("kill @e[type=item]");
+	}
+
+	private void shoots() {
+		rangeWithPig();
+		JsonObject reply = finish("attack", "{\"id\":" + seen("minecraft:pig") + ",\"bow\":true}");
+		check(reply.get("killed").getAsBoolean() && reply.get("arrows_shot").getAsInt() > 0, reply);
+		command("kill @e[type=!player]");
+	}
+
+	private void sparesWhoIsInTheWay() {
+		rangeWithPig();
+		int pig = seen("minecraft:pig");
+		command("summon villager 6.3 -60 20.5 {NoAI:1b}");
+		game.waitTicks(10);
+		JsonObject reply = finish("attack", "{\"id\":" + pig + ",\"bow\":true}");
+		check(reply.get("arrows_shot").getAsInt() == 0 && reply.toString().contains("someone else"), reply);
+		command("kill @e[type=!player]");
+	}
+
+	private void takeoverDoesNotShoot() {
+		rangeWithPig();
+		var shooting = mcp.call("attack", "{\"id\":" + seen("minecraft:pig") + ",\"bow\":true}");
+		game.waitTicks(10);
+		game.getInput().pressKey(InputConstants.KEY_K);
+		check(result(shooting).equals("user took over"), shooting.join());
+		game.waitTicks(40);
+		check(count("minecraft:arrow") == 16, call("inventory", "{}").text());
+		game.getInput().pressKey(InputConstants.KEY_K);
+		command("kill @e[type=!player]");
+	}
+
+	/** A pig well beyond arm's reach, and a bow in the backpack. */
+	private void rangeWithPig() {
+		command("clear @a");
+		command("item replace entity @a inventory.2 with bow");
+		command("item replace entity @a inventory.3 with arrow 16");
+		command("tp @a 5.5 -60 7.5 0 0");
+		command("summon pig 5.5 -60 30.5 {NoAI:1b}");
+		game.waitTicks(20);
 	}
 
 	private void respawns() {
