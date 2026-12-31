@@ -15,8 +15,8 @@ furnaces, eat and fight monsters. Press **K** to hand over control; move or pres
 
 **Setup**
 1. Install Fabric API and this mod.
-2. In a world, type `/autosteve on` (most MCP apps), `/autosteve on claude` (Claude Code) or `/autosteve on stdio`
-   (apps that can only start a program).
+2. In a world, type `/autosteve on` (apps that connect to a web address), `/autosteve on claude` (Claude Code) or `/autosteve on stdio`
+   (apps that start a program, such as Cline).
 3. Paste what was copied into your AI app. You do this once.
 
 You need your own AI client and account. The AI thinks for a few seconds between actions.
