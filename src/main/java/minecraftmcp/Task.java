@@ -93,6 +93,9 @@ abstract class Task {
 		if (is(inventory.getSelectedItem(), id)) {
 			return true;
 		}
+		if (client.player.containerMenu != client.player.inventoryMenu) {
+			return false; // the swap below would be ignored
+		}
 		for (int slot = 0; slot < 36; slot++) {
 			if (!is(inventory.getItem(slot), id)) {
 				continue;
@@ -123,12 +126,31 @@ abstract class Task {
 		}
 	}
 
-	boolean inReach(Entity entity) {
+	/** A point of the creature that a click could land on: close enough, with no block or other creature in the way. */
+	Vec3 aimAt(Entity target) {
 		Vec3 eyes = client.player.getEyePosition();
-		AABB box = entity.getBoundingBox();
+		AABB box = target.getBoundingBox();
 		Vec3 nearest = new Vec3(Math.clamp(eyes.x, box.minX, box.maxX), Math.clamp(eyes.y, box.minY, box.maxY),
 				Math.clamp(eyes.z, box.minZ, box.maxZ));
-		return eyes.distanceTo(nearest) <= client.player.entityInteractionRange() - 0.3;
+		for (Vec3 point : new Vec3[] {box.getCenter(), target.getEyePosition(), nearest}) {
+			if (eyes.distanceTo(point) > client.player.entityInteractionRange() - 0.3) {
+				continue;
+			}
+			// Glass can be seen through but not hit through.
+			if (client.level.clip(new ClipContext(eyes, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player))
+					.getType() != HitResult.Type.MISS) {
+				continue;
+			}
+			boolean covered = false;
+			for (Entity other : client.level.entitiesForRendering()) {
+				covered |= other != target && other != client.player && other.isPickable()
+						&& other.getBoundingBox().clip(eyes, point).isPresent();
+			}
+			if (!covered) {
+				return point;
+			}
+		}
+		return null;
 	}
 
 	/** Like reach, but the line has to arrive on the given side of the block. */

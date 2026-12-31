@@ -138,23 +138,23 @@ final class Tools {
 			int id = args.get("id").getAsInt();
 			return act(UseTask.key(null, id, item), () -> {
 				Entity entity = client.level.getEntity(id);
-				return entity == null || entity == client.player || !Eyes.sees(client.player, entity)
-						? "No creature with that id is in sight. Use look." : new UseTask(null, entity, item);
+				return entity == null || !eyes.hasReported(id) || !eyes.sees(entity)
+						? "No creature with that id is in sight. Use look." : new UseTask(eyes, null, entity, item);
 			});
 		}
 		BlockPos pos = new BlockPos(coordinate(args, "x"), coordinate(args, "y"), coordinate(args, "z"));
 		return act(UseTask.key(pos, -1, item), () -> eyes.remembers(pos)
-				? new UseTask(pos, null, item) : "Only blocks seen with look can be used.");
+				? new UseTask(eyes, pos, null, item) : "Only blocks seen with look can be used.");
 	}
 
 	private CompletableFuture<JsonObject> attack(JsonObject args) {
 		int id = args.get("id").getAsInt();
 		return act(AttackTask.key(id), () -> {
 			Entity entity = client.level.getEntity(id);
-			if (!(entity instanceof LivingEntity living) || living.isDeadOrDying() || !Eyes.sees(client.player, living)) {
+			if (!(entity instanceof LivingEntity living) || living.isDeadOrDying() || !eyes.hasReported(id) || !eyes.sees(living)) {
 				return "No creature with that id is in sight. Use look.";
 			}
-			return living instanceof Player ? "Players are never attacked." : new AttackTask(living);
+			return living instanceof Player ? "Players are never attacked." : new AttackTask(eyes, living);
 		});
 	}
 

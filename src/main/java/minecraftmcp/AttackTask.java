@@ -4,6 +4,7 @@ import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.pathing.goals.GoalNear;
 import com.google.gson.JsonObject;
 import java.util.stream.IntStream;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -25,7 +26,10 @@ final class AttackTask extends Task {
 	private int unseen;
 	private int dead;
 
-	AttackTask(LivingEntity target) {
+	private final Eyes eyes;
+
+	AttackTask(Eyes eyes, LivingEntity target) {
+		this.eyes = eyes;
 		this.target = target;
 	}
 
@@ -60,9 +64,12 @@ final class AttackTask extends Task {
 	void start() {
 		lastSeen = target.position();
 		var inventory = client.player.getInventory();
+		// A sword also hits whoever stands next to the target, so it stays away while there are other players.
+		boolean alone = client.level.players().size() == 1;
 		IntStream.range(0, 9).boxed()
-				.max(java.util.Comparator.<Integer>comparingDouble(slot -> damage(inventory.getItem(slot))))
-				.filter(slot -> damage(inventory.getItem(slot)) > damage(inventory.getItem(inventory.getSelectedSlot())))
+				.filter(slot -> alone || !inventory.getItem(slot).is(ItemTags.SWORDS))
+				.max(java.util.Comparator.<Integer>comparingDouble(slot -> damage(inventory.getItem(slot)))
+						.thenComparing(slot -> slot == inventory.getSelectedSlot()))
 				.ifPresent(inventory::setSelectedSlot);
 	}
 
@@ -73,8 +80,12 @@ final class AttackTask extends Task {
 
 	@Override
 	String tick() {
-		if (dead > 0 || target.isDeadOrDying()) {
+		if (dead > 0) {
 			return collect();
+		}
+		if (target.isDeadOrDying()) {
+			// Dying where it cannot be seen says nothing about where it is or what it dropped.
+			return eyes.sees(target) ? collect() : "lost sight of it";
 		}
 		if (client.player.getHealth() <= LOW_HEALTH) {
 			return "health is low";
@@ -82,15 +93,20 @@ final class AttackTask extends Task {
 		if (++ticks > TICKS_TO_FIGHT) {
 			return "gave up after a minute";
 		}
-		if (!target.isRemoved() && Eyes.sees(client.player, target)) {
+		if (!target.isRemoved() && eyes.sees(target)) {
 			unseen = 0;
 			lastSeen = target.position();
 		} else if (++unseen > TICKS_UNSEEN) {
 			return "lost sight of it";
 		}
-		if (unseen == 0 && inReach(target)) {
+		Vec3 point = unseen == 0 ? aimAt(target) : null;
+		if (point != null) {
 			stopWalking();
-			lookAt(target.getBoundingBox().getCenter());
+			lookAt(point);
+			// With another player around, a sword that could not be swapped away is not swung.
+			if (client.level.players().size() > 1 && client.player.getMainHandItem().is(ItemTags.SWORDS)) {
+				return "a sword could hurt other players, keep something else in the hotbar";
+			}
 			if (client.player.getAttackStrengthScale(0) >= 1) {
 				client.gameMode.attack(client.player, target);
 			}
@@ -113,7 +129,7 @@ final class AttackTask extends Task {
 		}
 		ItemEntity drop = null;
 		for (var entity : client.level.entitiesForRendering()) {
-			if (entity instanceof ItemEntity item && item.position().closerThan(lastSeen, 3) && Eyes.sees(client.player, item)) {
+			if (entity instanceof ItemEntity item && item.position().closerThan(lastSeen, 3) && eyes.sees(item)) {
 				drop = item;
 			}
 		}

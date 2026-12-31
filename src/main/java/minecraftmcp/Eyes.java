@@ -4,10 +4,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -52,6 +54,8 @@ final class Eyes {
 	/** Insertion order is the order of last sighting, so the oldest is forgotten first. */
 	private final Map<BlockPos, Seen> memory = new LinkedHashMap<>();
 	private ClientLevel rememberedLevel;
+	/** Ids of the creatures and items look has reported. */
+	private final Set<Integer> reported = new HashSet<>();
 	/** Refreshed at the start of each look. */
 	private final List<AABB> paintings = new ArrayList<>();
 
@@ -86,6 +90,7 @@ final class Eyes {
 	void forgetOtherWorlds() {
 		if (client.level != rememberedLevel) {
 			memory.clear();
+			reported.clear();
 			rememberedLevel = client.level;
 		}
 	}
@@ -152,12 +157,22 @@ final class Eyes {
 	}
 
 	/** Whether the player could see this creature or item by turning towards it: nothing in between, and lit. */
-	static boolean sees(LocalPlayer player, Entity entity) {
+	boolean sees(Entity entity) {
+		LocalPlayer player = client.player;
+		if (player.distanceTo(entity) > range()) {
+			return false;
+		}
 		ClientLevel level = (ClientLevel) player.level();
 		Vec3 eyes = player.getEyePosition();
 		return !entity.isInvisible() && (clearLine(level, eyes, entity.getEyePosition())
 				|| clearLine(level, eyes, entity.getBoundingBox().getCenter()))
 				&& (level.getMaxLocalRawBrightness(entity.blockPosition()) > 0 || player.hasEffect(MobEffects.NIGHT_VISION));
+	}
+
+	/** Whether look has ever named this creature. */
+	boolean hasReported(int id) {
+		forgetOtherWorlds();
+		return reported.contains(id);
 	}
 
 	/** The nearest remembered block of this kind, or null. */
@@ -342,6 +357,7 @@ final class Eyes {
 		JsonArray entities = new JsonArray();
 		visible.stream().limit(20).forEach(entity -> {
 			JsonObject seen = new JsonObject();
+			reported.add(entity.getId());
 			seen.addProperty("id", entity.getId());
 			seen.addProperty("type", BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
 			seen.add("position", json(entity.blockPosition()));

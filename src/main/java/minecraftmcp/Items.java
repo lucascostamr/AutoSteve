@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /** Moves stacks around in the open menu, or in the inventory when none is open. */
 final class Items {
@@ -33,6 +35,15 @@ final class Items {
 		if (!menu.getCarried().isEmpty()) {
 			return "The user is holding a stack with the cursor.";
 		}
+		if (!menu.getSlot(source).mayPickup(client.player)) {
+			return "That stack cannot be taken off.";
+		}
+		if (target >= 0 && target != source) {
+			String problem = cannotPut(menu.getSlot(source), menu.getSlot(target), count);
+			if (problem != null) {
+				return problem;
+			}
+		}
 		if (drop && count == null) {
 			click(client, menu, source, 1, ContainerInput.THROW);
 		} else if (drop) {
@@ -50,10 +61,30 @@ final class Items {
 					click(client, menu, target, 1, ContainerInput.PICKUP);
 				}
 			}
-			// Whatever is left, or was swapped out, goes where the stack came from.
+			// Whatever is left goes back where the stack came from.
 			if (!menu.getCarried().isEmpty()) {
 				click(client, menu, source, 0, ContainerInput.PICKUP);
 			}
+		}
+		return null;
+	}
+
+	/** Checked before picking anything up: a stack left on the cursor is lost from sight and blocks every later move. */
+	private static String cannotPut(Slot source, Slot target, Integer count) {
+		ItemStack stack = source.getItem();
+		if (!target.mayPlace(stack)) {
+			return "That slot does not take this item.";
+		}
+		if (target.hasItem() && !ItemStack.isSameItemSameComponents(target.getItem(), stack)) {
+			return "That slot holds something else. Move it away first.";
+		}
+		int room = target.getMaxStackSize(stack) - target.getItem().getCount();
+		if (room <= 0) {
+			return "That slot is full.";
+		}
+		boolean leftOver = room < stack.getCount() || count != null && count < stack.getCount();
+		if (leftOver && !source.mayPlace(stack)) {
+			return "From this slot only the whole stack can be taken.";
 		}
 		return null;
 	}

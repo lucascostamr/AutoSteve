@@ -1,6 +1,7 @@
 package minecraftmcp;
 
 import com.google.gson.JsonObject;
+import minecraftmcp.mixin.MinecraftAccessor;
 import net.minecraft.world.InteractionHand;
 
 /** Uses an item by itself and holds on until it is finished: eating, drinking. */
@@ -49,6 +50,8 @@ final class UseItemTask extends Task {
 
 	@Override
 	String tick() {
+		// The key is held only to keep eating. Without this it would also click whatever is under the crosshair.
+		((MinecraftAccessor) client).setRightClickDelay(4);
 		if (ticks++ == 0) {
 			if (client.gui.screen() != null) {
 				return "a menu is open, close it first";

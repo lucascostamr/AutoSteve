@@ -8,6 +8,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Right-clicks a seen block or creature, optionally with a given item in hand. */
 final class UseTask extends Task {
@@ -20,7 +21,10 @@ final class UseTask extends Task {
 	private final String item;
 	private int clicked;
 
-	UseTask(BlockPos block, Entity entity, String item) {
+	private final Eyes eyes;
+
+	UseTask(Eyes eyes, BlockPos block, Entity entity, String item) {
+		this.eyes = eyes;
 		this.block = block;
 		this.entity = entity;
 		this.item = item;
@@ -87,17 +91,17 @@ final class UseTask extends Task {
 	}
 
 	private String useEntity() {
-		if (!entity.isAlive() || !Eyes.sees(client.player, entity)) {
+		if (!entity.isAlive() || !eyes.sees(entity)) {
 			return "lost sight of it";
 		}
-		if (!inReach(entity)) {
+		Vec3 point = aimAt(entity);
+		if (point == null) {
 			String problem = walkTowards(new GoalNear(entity.blockPosition(), 1));
 			return problem == null ? null : "cannot reach it";
 		}
 		stopWalking();
-		lookAt(entity.getBoundingBox().getCenter());
-		client.gameMode.interact(client.player, entity,
-				new EntityHitResult(entity, entity.getBoundingBox().getCenter()), InteractionHand.MAIN_HAND);
+		lookAt(point);
+		client.gameMode.interact(client.player, entity, new EntityHitResult(entity, point), InteractionHand.MAIN_HAND);
 		clicked = 1;
 		return null;
 	}

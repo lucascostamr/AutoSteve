@@ -20,6 +20,11 @@ class SurvivalTests extends GameSuite {
 		test("attack kills a seen creature and collects the drop", this::hunts);
 		test("attack refuses creatures out of sight", this::noBlindAttacks);
 		test("move_item wears armor and throws things out", this::equips);
+		test("place does not put down something else while a chest is open", this::noWrongBlock);
+		test("attack needs a creature look has reported", this::noGuessedIds);
+		test("attack and use do not reach through glass", this::noHitsThroughGlass);
+		test("move_item never leaves a stack on the cursor", this::nothingStaysOnCursor);
+		test("eating under a chest does not open it", this::eatingOpensNothing);
 		test("respawn brings the player back", this::respawns);
 		command("clear @a");
 		command("kill @e[type=item]");
@@ -187,6 +192,96 @@ class SurvivalTests extends GameSuite {
 		call("respawn", "{}");
 		game.waitTicks(40);
 		check(call("status", "{}").json().get("health").getAsInt() == 20, call("status", "{}").text());
+	}
+
+	private void noWrongBlock() {
+		command("clear @a");
+		command("give @a tnt");
+		command("item replace entity @a inventory.5 with cobblestone 2");
+		command("setblock 5 -60 9 chest");
+		game.waitTicks(10);
+		call("look", "{}");
+		finish("use", "{\"x\":5,\"y\":-60,\"z\":9}");
+		String reply = finish("place", "{\"item\":\"cobblestone\",\"blocks\":[[4,-60,9]]}").toString();
+		call("close_screen", "{}");
+		check(blockAt(4, -60, 9).equals("minecraft:air") && reply.contains("menu is open"), reply + blockAt(4, -60, 9));
+		command("setblock 5 -60 9 air");
+	}
+
+	private void noGuessedIds() {
+		command("summon cow 5.5 -60 3.5 {NoAI:1b}");
+		game.waitTicks(10);
+		int cow = game.computeOnClient(client -> {
+			for (var entity : client.level.entitiesForRendering()) {
+				if (BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("minecraft:cow")) {
+					return entity.getId();
+				}
+			}
+			throw new AssertionError("no cow");
+		});
+		McpClient.Result reply = call("attack", "{\"id\":" + cow + "}");
+		command("tp @e[type=cow] 0 -200 0");
+		check(reply.error(), reply);
+	}
+
+	private void noHitsThroughGlass() {
+		command("clear @a");
+		command("fill 4 -61 8 6 -58 10 glass hollow");
+		command("setblock 5 -61 9 grass_block");
+		command("summon pig 5.5 -60 9.5 {NoAI:1b}");
+		game.waitTicks(10);
+		int pig = seen("minecraft:pig");
+		var fight = mcp.call("attack", "{\"id\":" + pig + "}");
+		game.waitTicks(20 * 5);
+		call("stop", "{}");
+		await(fight);
+		float health = world.getServer().computeOnServer(server -> {
+			for (var entity : server.overworld().getAllEntities()) {
+				if (entity instanceof net.minecraft.world.entity.LivingEntity living
+						&& BuiltInRegistries.ENTITY_TYPE.getKey(living.getType()).toString().equals("minecraft:pig")
+						&& living.getY() > -100) {
+					return living.getHealth();
+				}
+			}
+			return 0f;
+		});
+		command("tp @e[type=pig] 0 -200 0");
+		command("fill 4 -60 8 6 -58 10 air");
+		command("fill 4 -61 8 6 -61 10 grass_block");
+		check(health == 10, health);
+	}
+
+	private void nothingStaysOnCursor() {
+		command("clear @a");
+		command("give @a dirt 10");
+		command("item replace entity @a armor.head with iron_helmet");
+		game.waitTicks(10);
+		check(call("move_item", "{\"from\":39,\"to\":0}").error(), "swapped a helmet with dirt");
+		command("setblock 5 -60 9 furnace");
+		command("item replace block 5 -60 9 container.2 with iron_ingot 5");
+		game.waitTicks(10);
+		call("look", "{}");
+		finish("use", "{\"x\":5,\"y\":-60,\"z\":9}");
+		check(call("move_item", "{\"from\":2,\"to\":10,\"count\":2}").error(), "split an output slot");
+		check(game.computeOnClient(client -> client.player.containerMenu.getCarried().isEmpty()), "left on the cursor");
+		call("close_screen", "{}");
+		game.waitTicks(10);
+		check(count("minecraft:dirt") == 10, call("inventory", "{}").text());
+		command("setblock 5 -60 9 air");
+	}
+
+	private void eatingOpensNothing() {
+		command("clear @a");
+		command("give @a bread 2");
+		command("setblock 5 -57 7 chest");
+		command("effect give @a hunger 2 200");
+		game.waitTicks(60);
+		finish("use_item", "{\"item\":\"bread\"}");
+		game.waitTicks(20);
+		boolean open = game.computeOnClient(client -> client.gui.screen() != null);
+		game.setScreen(() -> null);
+		command("setblock 5 -57 7 air");
+		check(!open, "opened the chest");
 	}
 
 	private int seen(String type) {
