@@ -1,5 +1,6 @@
 package minecraftmcp;
 
+import com.google.gson.JsonObject;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -41,5 +42,25 @@ abstract class GameSuite {
 		if (!condition) {
 			throw new AssertionError("Unexpected: " + actual);
 		}
+	}
+
+	/** Asks again while the answer is "still working", as the model is told to. */
+	static JsonObject finish(String tool, String arguments) {
+		JsonObject reply = call(tool, arguments).json();
+		for (int again = 0; again < 10 && reply.has("result") && reply.get("result").getAsString().equals("still working"); again++) {
+			reply = call(tool, arguments).json();
+		}
+		check(reply.has("result"), reply);
+		return reply;
+	}
+
+	static int count(String item) {
+		int total = 0;
+		for (var entry : call("inventory", "{}").json().getAsJsonArray("items")) {
+			if (entry.getAsJsonObject().get("item").getAsString().equals(item)) {
+				total += entry.getAsJsonObject().get("count").getAsInt();
+			}
+		}
+		return total;
 	}
 }

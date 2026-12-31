@@ -43,6 +43,7 @@ final class Menus {
 				}
 			}
 			read.add("items", slots);
+			read.addProperty("slot_count", container.getMenu().slots.size());
 		}
 		reply.add("screen", read);
 		return reply;

@@ -107,6 +107,52 @@ server.registerTool('craft', {
   },
 }, (args, { signal }) => askGame('craft', args, signal))
 
+server.registerTool('place', {
+  description: 'Put a block you carry into each of the given empty spaces, in the order given (bottom first). Each '
+    + 'needs a neighbouring block seen with look. Also for torches, doors and seeds. Call again on "still working".',
+  inputSchema: {
+    item: z.string().describe('Item id, such as cobblestone or torch.'),
+    blocks: z.array(z.array(z.int()).length(3)).min(1).max(32).describe('Positions [x,y,z] to fill.'),
+    allow_digging: z.boolean().default(false).describe('Also break and place blocks on the way. Can damage builds.'),
+  },
+}, (args, { signal }) => askGame('place', args, signal))
+
+server.registerTool('use', {
+  description: 'Right-click a block seen with look (x, y, z) or a creature (id from look), walking to it first. Opens '
+    + 'chests, furnaces and doors, sleeps in beds, tills, fills buckets, trades and breeds. With item, holds it first. '
+    + 'If a menu opens, read it with screen.',
+  inputSchema: {
+    x: z.int().optional(), y: z.int().optional(), z: z.int().optional(),
+    id: z.int().optional().describe('Creature id, instead of x, y, z.'),
+    item: z.string().optional(),
+  },
+}, (args, { signal }) => askGame('use', args, signal))
+
+server.registerTool('use_item', {
+  description: 'Use a carried item by itself until finished: eat or drink.',
+  inputSchema: { item: z.string().describe('Item id, such as bread.') },
+}, (args, { signal }) => askGame('use_item', args, signal))
+
+server.registerTool('attack', {
+  description: 'Fight a creature currently in sight (id from look) until it dies, and pick up what it drops. Stops at '
+    + '6 health or if it gets out of sight. Never attacks players.',
+  inputSchema: { id: z.int() },
+}, (args, { signal }) => askGame('attack', args, signal))
+
+server.registerTool('move_item', {
+  description: 'Move a stack. With a menu open, slots are the menu_slot numbers of screen (furnace: 0 input, 1 fuel, '
+    + '2 output). With none, they are the slot numbers of inventory. Without "to", it is shift-clicked: into or out of '
+    + 'a chest, or onto the body for armor. "drop" throws it out.',
+  inputSchema: {
+    from: z.int(),
+    to: z.union([z.int(), z.literal('drop')]).optional(),
+    count: z.int().min(1).optional().describe('Only with "to". The whole stack if left out.'),
+  },
+}, (args, { signal }) => askGame('move_item', args, signal))
+
+server.registerTool('respawn', { description: 'Come back after dying.' },
+  ({ signal }) => askGame('respawn', {}, signal))
+
 /** One connection per call: closing it is how the game learns that the call was cancelled. */
 function askGame(tool: string, args: object, signal: AbortSignal) {
   const { promise, resolve } = Promise.withResolvers<string>()

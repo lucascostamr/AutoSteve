@@ -23,7 +23,7 @@ singleplayer. Close any open screen before taking over: keys do not reach the mo
 
 | Tool | Does | Needs control |
 |---|---|---|
-| `status` | position, health, food, dimension, who is in control, current action | |
+| `status` | position, health, food, armor, held item, time of day, who is in control, current action | |
 | `look` | blocks and creatures in the line of sight; nothing hidden, out of view or unlit | |
 | `find` | searches the blocks seen earlier | |
 | `mods`, `keys` | installed mods; controls with the key set for each | |
@@ -32,11 +32,18 @@ singleplayer. Close any open screen before taking over: keys do not reach the mo
 | `go_to` | walks to a block; digs only with `allow_digging` | yes |
 | `mine` | breaks blocks it has seen and picks up the drops | yes |
 | `craft` | crafts an unlocked recipe, walking to a seen crafting table if needed | yes |
+| `place` | builds: blocks, torches, seeds, next to blocks it has seen | yes |
+| `use` | right-clicks a seen block or creature: chests, furnaces, doors, beds, tools, buckets | yes |
+| `use_item` | eats and drinks | yes |
+| `attack` | fights a creature in sight and picks up the drops; never players | yes |
+| `move_item` | moves or drops stacks, in the inventory or an open chest or furnace | yes |
+| `respawn` | comes back after dying | yes |
 | `press_key` | presses one approved control | yes |
 | `close_screen` | closes the open menu, except the game menu | yes |
-| `stop` | ends the current walk, mining or crafting | |
+| `stop` | ends the current action | |
 
-Long actions end on completion, damage or takeover, and answer "still working" after 50 seconds.
+Long actions end on completion, damage or takeover, and answer "still working" after 50 seconds. A fight goes on
+through damage, until health is down to 6.
 
 ## Keys the AI may press
 

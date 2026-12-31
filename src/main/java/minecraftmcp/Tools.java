@@ -5,6 +5,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -65,6 +69,12 @@ final class Tools {
 			case "press_key" -> done(pressKey(text(args, "id")));
 			case "mine" -> mine(args);
 			case "craft" -> craft(args);
+			case "place" -> place(args);
+			case "use" -> use(args);
+			case "use_item" -> act(UseItemTask.key(id(args, "item")), () -> new UseItemTask(id(args, "item")));
+			case "attack" -> attack(args);
+			case "move_item" -> done(moveItem(args));
+			case "respawn" -> done(respawn());
 			default -> done(error("Unknown tool."));
 		};
 	}
@@ -82,13 +92,7 @@ final class Tools {
 		if (refusal != null) {
 			return done(refusal);
 		}
-		List<BlockPos> blocks = new ArrayList<>();
-		for (JsonElement element : args.getAsJsonArray("blocks")) {
-			JsonArray xyz = element.getAsJsonArray();
-			BlockPos pos = new BlockPos(xyz.get(0).getAsBigDecimal().intValueExact(), xyz.get(1).getAsBigDecimal().intValueExact(),
-					xyz.get(2).getAsBigDecimal().intValueExact());
-			blocks.add(pos);
-		}
+		List<BlockPos> blocks = positions(args.getAsJsonArray("blocks"));
 		if (blocks.isEmpty() || blocks.size() > 32) {
 			return done(error("Give between 1 and 32 blocks."));
 		}
@@ -104,6 +108,75 @@ final class Tools {
 			}
 		}
 		return pilot.run(new MineTask(blocks, digging));
+	}
+
+	/** Continues the task with this key if it was already asked for, and otherwise makes and starts it. */
+	private CompletableFuture<JsonObject> act(String key, Supplier<Object> plan) {
+		JsonObject refusal = cannotAct();
+		if (refusal != null) {
+			return done(refusal);
+		}
+		CompletableFuture<JsonObject> same = pilot.resume(key);
+		if (same != null) {
+			return same;
+		}
+		Object next = plan.get();
+		return next instanceof Task task ? pilot.run(task) : done(error((String) next));
+	}
+
+	private CompletableFuture<JsonObject> place(JsonObject args) {
+		String item = id(args, "item");
+		List<BlockPos> blocks = positions(args.getAsJsonArray("blocks"));
+		boolean digging = flag(args, "allow_digging");
+		return act(PlaceTask.key(item, blocks, digging), () -> blocks.isEmpty() || blocks.size() > 32
+				? "Give between 1 and 32 blocks." : new PlaceTask(eyes, item, blocks, digging));
+	}
+
+	private CompletableFuture<JsonObject> use(JsonObject args) {
+		String item = args.has("item") ? id(args, "item") : null;
+		if (args.has("id")) {
+			int id = args.get("id").getAsInt();
+			return act(UseTask.key(null, id, item), () -> {
+				Entity entity = client.level.getEntity(id);
+				return entity == null || entity == client.player || !Eyes.sees(client.player, entity)
+						? "No creature with that id is in sight. Use look." : new UseTask(null, entity, item);
+			});
+		}
+		BlockPos pos = new BlockPos(coordinate(args, "x"), coordinate(args, "y"), coordinate(args, "z"));
+		return act(UseTask.key(pos, -1, item), () -> eyes.remembers(pos)
+				? new UseTask(pos, null, item) : "Only blocks seen with look can be used.");
+	}
+
+	private CompletableFuture<JsonObject> attack(JsonObject args) {
+		int id = args.get("id").getAsInt();
+		return act(AttackTask.key(id), () -> {
+			Entity entity = client.level.getEntity(id);
+			if (!(entity instanceof LivingEntity living) || living.isDeadOrDying() || !Eyes.sees(client.player, living)) {
+				return "No creature with that id is in sight. Use look.";
+			}
+			return living instanceof Player ? "Players are never attacked." : new AttackTask(living);
+		});
+	}
+
+	private JsonObject moveItem(JsonObject args) {
+		JsonObject refusal = cannotAct();
+		if (refusal != null) {
+			return refusal;
+		}
+		Integer count = args.has("count") ? args.get("count").getAsInt() : null;
+		String problem = Items.move(client, args.get("from").getAsInt(), args.get("to"), count);
+		return problem != null ? error(problem) : client.gui.screen() == null ? pack.inventory() : menus.read();
+	}
+
+	private JsonObject respawn() {
+		if (pilot.userInControl()) {
+			return notInControl();
+		}
+		if (!client.player.isDeadOrDying()) {
+			return error("You are not dead.");
+		}
+		client.player.respawn();
+		return pilot.status();
 	}
 
 	private CompletableFuture<JsonObject> craft(JsonObject args) {
@@ -153,6 +226,22 @@ final class Tools {
 	/** An optional argument: empty when left out. */
 	private static String text(JsonObject args, String name) {
 		return args.has(name) ? args.get(name).getAsString() : "";
+	}
+
+	private static List<BlockPos> positions(JsonArray array) {
+		List<BlockPos> positions = new ArrayList<>();
+		for (JsonElement element : array) {
+			JsonArray xyz = element.getAsJsonArray();
+			positions.add(new BlockPos(xyz.get(0).getAsBigDecimal().intValueExact(), xyz.get(1).getAsBigDecimal().intValueExact(),
+					xyz.get(2).getAsBigDecimal().intValueExact()));
+		}
+		return positions;
+	}
+
+	/** An item id, with the usual namespace if none is given. */
+	private static String id(JsonObject args, String name) {
+		String item = text(args, name);
+		return item.contains(":") ? item : "minecraft:" + item;
 	}
 
 	private static boolean flag(JsonObject args, String name) {

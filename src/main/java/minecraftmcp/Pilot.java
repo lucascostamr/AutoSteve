@@ -13,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 
 /** Acts for the model, one task at a time, while the user allows it. Client thread only. */
@@ -47,6 +48,9 @@ final class Pilot {
 		status.add("position", json(feet()));
 		status.addProperty("health", Math.ceil(player.getHealth()));
 		status.addProperty("food", player.getFoodData().getFoodLevel());
+		status.addProperty("armor", player.getArmorValue());
+		status.addProperty("holding", BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()).toString());
+		status.addProperty("time_of_day", player.level().getOverworldClockTime() % 24000);
 		status.addProperty("dimension", player.level().dimension().identifier().toString());
 		status.addProperty("control", userInControl ? "user" : "model");
 		status.add("action", task == null ? JsonNull.INSTANCE : task.describe());
@@ -116,7 +120,7 @@ final class Pilot {
 		if (task == null) {
 			return;
 		}
-		if (client.player.getHealth() < task.health) {
+		if (client.player.getHealth() < task.health && task.stopsOnDamage()) {
 			end("took damage");
 			return;
 		}

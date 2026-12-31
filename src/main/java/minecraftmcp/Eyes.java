@@ -143,6 +143,23 @@ final class Eyes {
 		return memory.containsKey(pos);
 	}
 
+	/** For a block the player has just put there. */
+	void remember(BlockPos pos) {
+		forgetOtherWorlds();
+		BlockPos at = pos.immutable();
+		memory.remove(at);
+		memory.put(at, new Seen(BuiltInRegistries.BLOCK.getKey(client.level.getBlockState(at).getBlock()).toString(), System.nanoTime()));
+	}
+
+	/** Whether the player could see this creature or item by turning towards it: nothing in between, and lit. */
+	static boolean sees(LocalPlayer player, Entity entity) {
+		ClientLevel level = (ClientLevel) player.level();
+		Vec3 eyes = player.getEyePosition();
+		return !entity.isInvisible() && (clearLine(level, eyes, entity.getEyePosition())
+				|| clearLine(level, eyes, entity.getBoundingBox().getCenter()))
+				&& (level.getMaxLocalRawBrightness(entity.blockPosition()) > 0 || player.hasEffect(MobEffects.NIGHT_VISION));
+	}
+
 	/** The nearest remembered block of this kind, or null. */
 	BlockPos nearestRemembered(String id) {
 		forgetOtherWorlds();
@@ -325,6 +342,7 @@ final class Eyes {
 		JsonArray entities = new JsonArray();
 		visible.stream().limit(20).forEach(entity -> {
 			JsonObject seen = new JsonObject();
+			seen.addProperty("id", entity.getId());
 			seen.addProperty("type", BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
 			seen.add("position", json(entity.blockPosition()));
 			seen.addProperty("distance", Math.round(player.distanceTo(entity)));

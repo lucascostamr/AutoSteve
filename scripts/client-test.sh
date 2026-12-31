@@ -6,7 +6,7 @@
 set -u
 log=build/client-test.log
 mkdir -p build
-timeout "${TEST_TIMEOUT:-240}" xvfb-run -a ./gradlew --no-daemon runClientGameTest > "$log" 2>&1 &
+timeout "${TEST_TIMEOUT:-420}" xvfb-run -a ./gradlew --no-daemon runClientGameTest > "$log" 2>&1 &
 run=$!
 while kill -0 $run 2>/dev/null && ! grep -qE 'ALL GAME TESTS PASSED|Failed to create backend OpenGL' "$log"; do sleep 1; done
 sleep 3 # let the game finish stopping
