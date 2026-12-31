@@ -20,8 +20,11 @@ import net.minecraft.world.item.ItemStack;
 final class Pack {
 	private final Minecraft client;
 
-	Pack(Minecraft client) {
+	private final Keys approvals;
+
+	Pack(Minecraft client, Keys approvals) {
 		this.client = client;
+		this.approvals = approvals;
 	}
 
 	JsonObject mods(String query) {
@@ -60,6 +63,7 @@ final class Pack {
 			entry.addProperty("name", name);
 			entry.addProperty("category", category);
 			entry.addProperty("key", mapping.isUnbound() ? "not set" : mapping.getTranslatedKeyMessage().getString());
+			entry.addProperty("approved", approvals.approved(id));
 			keys.add(entry);
 		}
 		JsonObject reply = new JsonObject();

@@ -13,14 +13,18 @@ final class Tools {
 	private final Pilot pilot;
 	private final Eyes eyes;
 	private final Pack pack;
+	private final Keys keys;
+	private final Menus menus;
 	private final KeyMapping controlKey;
 	private final Minecraft client;
 	/** Not the client's own task queue: that one is emptied when a world closes, which would leave calls unanswered. */
 	private final Queue<Runnable> calls = new ConcurrentLinkedQueue<>();
 
-	Tools(Pilot pilot, Eyes eyes, KeyMapping controlKey, Minecraft client) {
+	Tools(Pilot pilot, Eyes eyes, Keys keys, KeyMapping controlKey, Minecraft client) {
 		this.eyes = eyes;
-		this.pack = new Pack(client);
+		this.keys = keys;
+		this.pack = new Pack(client, keys);
+		this.menus = new Menus(client);
 		this.controlKey = controlKey;
 		this.pilot = pilot;
 		this.client = client;
@@ -52,20 +56,40 @@ final class Tools {
 			case "keys" -> done(pack.keys(text(args, "query")));
 			case "inventory" -> done(pack.inventory());
 			case "item_info" -> done(pack.itemInfo(args.get("slot").getAsInt()));
+			case "screen" -> done(menus.read());
+			case "close_screen" -> done(pilot.userInControl() ? notInControl() : menus.close());
+			case "press_key" -> done(pressKey(text(args, "id")));
 			default -> done(error("Unknown tool."));
 		};
 	}
 
 	private CompletableFuture<JsonObject> goTo(JsonObject args) {
 		if (pilot.userInControl()) {
-			return done(error("The user is in control. Ask them to press "
-					+ controlKey.getTranslatedKeyMessage().getString() + " in the game to hand over."));
+			return done(notInControl());
 		}
 		if (client.player.isDeadOrDying()) {
 			return done(error("You are dead. Ask the user to respawn."));
 		}
 		BlockPos target = new BlockPos(coordinate(args, "x"), coordinate(args, "y"), coordinate(args, "z"));
 		return pilot.goTo(target, args.has("allow_digging") && args.get("allow_digging").getAsBoolean());
+	}
+
+	private JsonObject notInControl() {
+		return error("The user is in control. Ask them to press " + controlKey.getTranslatedKeyMessage().getString()
+				+ " in the game to hand over.");
+	}
+
+	private JsonObject pressKey(String id) {
+		if (pilot.userInControl()) {
+			return notInControl();
+		}
+		String refusal = keys.press(id);
+		if (refusal != null) {
+			return error(refusal);
+		}
+		JsonObject reply = new JsonObject();
+		reply.addProperty("pressed", id);
+		return reply;
 	}
 
 	/** An optional argument: empty when left out. */
