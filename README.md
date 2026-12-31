@@ -12,7 +12,7 @@ server: many public servers ban automation.
 ## Install
 
 1. Install Fabric Loader 0.20.1+ for Minecraft 1.21.1.
-2. Put `autosteve-0.1.0+1.21.1.jar` and Fabric API for 26.3 in the `mods` folder. Baritone is inside the AutoSteve jar; if you already have it as a separate mod, it must be the 1.11 "api" jar.
+2. Put `autosteve-0.1.0+1.21.1.jar` and Fabric API for 1.21.1 in the `mods` folder. Baritone is inside the AutoSteve jar; if you already have it as a separate mod, it must be the 1.11 "api" jar.
 3. Join a world and type one of these. It turns the server on and copies what your AI app needs:
 
 | Command | Copies | For |
