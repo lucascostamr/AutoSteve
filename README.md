@@ -21,11 +21,36 @@ Press **K**, or walk or jump yourself, to take over; the model then has to wait 
 While the model is in control, the game keeps running when you switch to another window. The menu (Esc) still pauses
 singleplayer. Close any open screen before taking over: keys do not reach the mod while one is open.
 
-| Tool | Does |
-|---|---|
-| `status` | position, health, food, dimension, who is in control, current action |
-| `go_to` | walks to a block; ends on arrival, damage, no route, or takeover. Digs only with `allow_digging` |
-| `stop` | ends the walk |
+| Tool | Does | Needs control |
+|---|---|---|
+| `status` | position, health, food, dimension, who is in control, current action | |
+| `look` | blocks and creatures in the line of sight; nothing hidden, out of view or unlit | |
+| `find` | searches the blocks seen earlier | |
+| `mods`, `keys` | installed mods; controls with the key set for each | |
+| `inventory`, `item_info` | carried items and their tooltips | |
+| `screen` | the open menu: title, buttons, items | |
+| `go_to` | walks to a block; digs only with `allow_digging` | yes |
+| `mine` | breaks blocks it has seen and picks up the drops | yes |
+| `craft` | crafts an unlocked recipe, walking to a seen crafting table if needed | yes |
+| `press_key` | presses one approved control | yes |
+| `close_screen` | closes the open menu, except the game menu | yes |
+| `stop` | ends the current walk, mining or crafting | |
+
+Long actions end on completion, damage or takeover, and answer "still working" after 50 seconds.
+
+## Keys the AI may press
+
+None at first. In the game, type `/mcpkeys allow <id>` (Tab completes it), `/mcpkeys deny <id>` or `/mcpkeys list`.
+Moving, chat, commands and the K key can never be approved. Approvals are saved in
+`config/minecraft-mcp-keys.txt`. A key does whatever the game or mod bound to it, so approve with that in mind.
+
+## Fair play
+
+`look` casts lines of sight from your character's eyes; `find` and `mine` only know what those reached. Things to know:
+
+- The rays form a grid, so a thin or distant block can be missed until looked at again from closer.
+- Looking in another direction, or `around`, does not turn your character on screen.
+- Route planning (Baritone) still reads loaded terrain, so a path may use a cave that was never seen.
 
 ## Develop
 
