@@ -37,10 +37,10 @@ final class Defense {
 			}
 			if (idle) {
 				// Changing the weapon restarts the cooldown, so only the first tick of a fight loses anything.
-				AttackTask.holdWeapon(client);
+				AttackTask.holdWeapon(client, entity);
 			}
 			Vec3 point = Task.aimAt(entity);
-			boolean sweepsOthers = client.level.players().size() > 1 && client.player.getMainHandItem().is(ItemTags.SWORDS);
+			boolean sweepsOthers = client.player.getMainHandItem().is(ItemTags.SWORDS) && AttackTask.hasBystander(client, entity);
 			if (client.player.getAttackStrengthScale(0) >= 1 && !sweepsOthers) {
 				if (idle) {
 					Task.lookAt(point);
@@ -68,7 +68,7 @@ final class Defense {
 	}
 
 	/** Mobs that only fight back, and piglins, which may be friendly, are left alone. */
-	private static boolean hostile(Entity entity) {
+	static boolean hostile(Entity entity) {
 		return entity instanceof Enemy && !(entity instanceof NeutralMob) && entity instanceof LivingEntity living
 				&& !living.isDeadOrDying()
 				&& !BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("minecraft:piglin");

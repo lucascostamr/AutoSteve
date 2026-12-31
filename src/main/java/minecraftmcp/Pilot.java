@@ -3,11 +3,12 @@ package minecraftmcp;
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.Settings;
-import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.utils.input.Input;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import net.minecraft.client.KeyMapping;
@@ -16,6 +17,9 @@ import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 
 /** Acts for the model, one task at a time, while the user allows it. Client thread only. */
@@ -40,8 +44,9 @@ final class Pilot {
 	/** Below this many ticks of air, out of 300, getting a breath comes before anything else. */
 	private static final int LOW_AIR = 120;
 	private boolean surfacing;
-	/** Where the player last stood with its head out of the water. */
-	private BlockPos lastBreath;
+	/** From where the player last breathed to where it is now. */
+	private final Deque<Vec3> trail = new ArrayDeque<>();
+	private Level trailLevel;
 
 	Pilot(Minecraft client, Defense defense) {
 		this.client = client;
@@ -129,11 +134,13 @@ final class Pilot {
 			takeOver();
 			return;
 		}
+		leaveTrail();
+		if (!userInControl && !(task instanceof AttackTask)) {
+			// While swimming out, turning towards a mob would steer the player the wrong way.
+			defense.tick(task == null && !(surfacing && client.player.isUnderWater()));
+		}
 		if (!userInControl && breathe()) {
 			return;
-		}
-		if (!userInControl && !(task instanceof AttackTask)) {
-			defense.tick(task == null);
 		}
 		if (task == null) {
 			return;
@@ -159,9 +166,6 @@ final class Pilot {
 	/** Gets the head out of the water before it is too late. @return true while that is all the player does */
 	private boolean breathe() {
 		LocalPlayer player = client.player;
-		if (!player.isUnderWater()) {
-			lastBreath = feet();
-		}
 		if (!surfacing) {
 			if (!player.isUnderWater() || player.getAirSupply() >= LOW_AIR) {
 				return false;
@@ -174,20 +178,45 @@ final class Pilot {
 			stopSurfacing();
 			return false;
 		}
-		var above = player.level().getBlockState(BlockPos.containing(player.getEyePosition()).above());
-		boolean open = above.isAir() || above.getFluidState().isSource();
-		if (open || lastBreath == null) {
-			if (baritone().getCustomGoalProcess().isActive()) {
-				baritone().getPathingBehavior().cancelEverything(); // only when needed: it also lets go of the jump
-			}
+		var keys = baritone().getInputOverrideHandler();
+		keys.clearAllKeys();
+		if (openAbove() || trail.isEmpty()) {
 			// Held until the next task, which also keeps the player afloat afterwards.
-			baritone().getInputOverrideHandler().setInputForceState(Input.JUMP, true);
-		} else if (!baritone().getCustomGoalProcess().isActive()) {
-			// Something is in the way overhead: go back the way the player came.
-			baritone().getInputOverrideHandler().clearAllKeys();
-			baritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(lastBreath));
+			keys.setInputForceState(Input.JUMP, true);
+			return true;
 		}
+		// Something is in the way overhead: swim back the way the player came. Route planning does not work submerged.
+		Vec3 next = trail.peekLast();
+		if (trail.size() > 1 && player.position().distanceTo(next) < 1) {
+			trail.removeLast();
+			next = trail.peekLast();
+		}
+		Task.lookAt(new Vec3(next.x, player.getEyeY(), next.z));
+		keys.setInputForceState(Input.MOVE_FORWARD, true);
+		keys.setInputForceState(Input.JUMP, next.y > player.getY() + 0.3);
+		keys.setInputForceState(Input.SNEAK, next.y < player.getY() - 0.3);
 		return true;
+	}
+
+	private boolean openAbove() {
+		var level = client.player.level();
+		BlockPos pos = BlockPos.containing(client.player.getEyePosition());
+		while (level.getFluidState(pos).is(FluidTags.WATER)) {
+			pos = pos.above();
+		}
+		return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+	}
+
+	/** Remembers where the player has been since it last had its head out of the water, whoever was steering. */
+	private void leaveTrail() {
+		LocalPlayer player = client.player;
+		if (trailLevel != player.level() || !player.isUnderWater() && !surfacing) {
+			trailLevel = player.level();
+			trail.clear();
+		}
+		if (!surfacing && (trail.isEmpty() || trail.peekLast().distanceTo(player.position()) >= 1) && trail.size() < 500) {
+			trail.addLast(player.position());
+		}
 	}
 
 	private void stopSurfacing() {

@@ -5,6 +5,7 @@ import baritone.api.pathing.goals.GoalNear;
 import com.google.gson.JsonObject;
 import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -64,16 +65,21 @@ final class AttackTask extends Task {
 	@Override
 	void start() {
 		lastSeen = target.position();
-		holdWeapon(client);
+		holdWeapon(client, target);
+	}
+
+	/** Whether a sword would also hit a player, villager, animal or the like standing next to the target. */
+	static boolean hasBystander(Minecraft client, Entity target) {
+		return !client.level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(1.5, 0.5, 1.5),
+				other -> other != target && other != client.player && !Defense.hostile(other)).isEmpty();
 	}
 
 	/** The hardest hitting thing in the hotbar. */
-	static void holdWeapon(Minecraft client) {
+	static void holdWeapon(Minecraft client, Entity target) {
 		var inventory = client.player.getInventory();
-		// A sword also hits whoever stands next to the target, so it stays away while there are other players.
-		boolean alone = client.level.players().size() == 1;
+		boolean bystander = hasBystander(client, target);
 		IntStream.range(0, 9).boxed()
-				.filter(slot -> alone || !inventory.getItem(slot).is(ItemTags.SWORDS))
+				.filter(slot -> !bystander || !inventory.getItem(slot).is(ItemTags.SWORDS))
 				.max(java.util.Comparator.<Integer>comparingDouble(slot -> damage(inventory.getItem(slot)))
 						.thenComparing(slot -> slot == inventory.getSelectedSlot()))
 				.ifPresent(inventory::setSelectedSlot);
@@ -109,9 +115,10 @@ final class AttackTask extends Task {
 		if (point != null) {
 			stopWalking();
 			lookAt(point);
-			// With another player around, a sword that could not be swapped away is not swung.
-			if (client.level.players().size() > 1 && client.player.getMainHandItem().is(ItemTags.SWORDS)) {
-				return "a sword could hurt other players, keep something else in the hotbar";
+			// Someone may have walked up to the target since the fight began.
+			holdWeapon(client, target);
+			if (client.player.getMainHandItem().is(ItemTags.SWORDS) && hasBystander(client, target)) {
+				return "a sword would also hit someone next to it";
 			}
 			if (client.player.getAttackStrengthScale(0) >= 1) {
 				client.gameMode.attack(client.player, target);

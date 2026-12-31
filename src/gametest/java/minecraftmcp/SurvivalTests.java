@@ -27,6 +27,8 @@ class SurvivalTests extends GameSuite {
 		test("eating under a chest does not open it", this::eatingOpensNothing);
 		test("a hostile mob within reach is struck without being asked", this::defends);
 		test("running low on air sends the player up", this::surfaces);
+		test("under a ceiling the player swims back the way it came", this::swimsBack);
+		test("self-defence does not sweep a villager", this::sparesBystanders);
 		test("respawn brings the player back", this::respawns);
 		command("clear @a");
 		command("kill @e[type=item]");
@@ -229,6 +231,38 @@ class SurvivalTests extends GameSuite {
 		boolean under = game.computeOnClient(client -> client.player.isUnderWater());
 		command("fill 4 -60 6 6 -57 8 air");
 		check(health == 20 && !under, health + " " + under);
+	}
+
+	private void swimsBack() {
+		command("fill 4 -61 6 6 -57 17 glass");
+		command("fill 5 -60 7 5 -59 16 water");
+		command("fill 5 -58 7 5 -57 7 air");
+		game.waitTicks(10);
+		for (double z = 8.5; z <= 15.5; z++) {
+			command("tp @a 5.5 -60 " + z);
+			game.waitTicks(5);
+		}
+		game.waitTicks(20 * 25);
+		int health = call("status", "{}").json().get("health").getAsInt();
+		boolean under = game.computeOnClient(client -> client.player.isUnderWater());
+		command("fill 4 -60 6 6 -57 17 air");
+		command("fill 4 -61 6 6 -61 17 grass_block");
+		check(health == 20 && !under, health + " " + under);
+	}
+
+	private void sparesBystanders() {
+		command("difficulty easy");
+		command("clear @a");
+		command("give @a diamond_sword");
+		command("summon villager 6.3 -60 9.5 {NoAI:1b}");
+		command("summon husk 5.5 -60 9.5 {NoAI:1b}");
+		game.waitTicks(60);
+		float husk = health("minecraft:husk");
+		float villager = health("minecraft:villager");
+		command("tp @e[type=husk] 0 -200 0");
+		command("tp @e[type=villager] 0 -200 0");
+		command("difficulty peaceful");
+		check(husk < 20 && villager == 20, husk + " " + villager);
 	}
 
 	private void noWrongBlock() {
