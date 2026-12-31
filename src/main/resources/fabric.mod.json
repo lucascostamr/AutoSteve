@@ -3,7 +3,7 @@
   "id": "autosteve",
   "version": "${version}",
   "name": "AutoSteve",
-  "description": "Lets an AI model play as your own character, with you in control.",
+  "description": "Lets an AI play Minecraft as your own character, through any app that supports MCP. You stay in control, and it only knows what your character could see.",
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -27,5 +27,6 @@
   "contact": {
     "sources": "https://github.com/lucascostamr/AutoSteve",
     "issues": "https://github.com/lucascostamr/AutoSteve/issues"
-  }
+  },
+  "icon": "assets/autosteve/icon.png"
 }
