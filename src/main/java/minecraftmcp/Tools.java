@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 final class Tools {
 	private final Pilot pilot;
 	private final Eyes eyes;
+	private final Pack pack;
 	private final KeyMapping controlKey;
 	private final Minecraft client;
 	/** Not the client's own task queue: that one is emptied when a world closes, which would leave calls unanswered. */
@@ -19,6 +20,7 @@ final class Tools {
 
 	Tools(Pilot pilot, Eyes eyes, KeyMapping controlKey, Minecraft client) {
 		this.eyes = eyes;
+		this.pack = new Pack(client);
 		this.controlKey = controlKey;
 		this.pilot = pilot;
 		this.client = client;
@@ -46,6 +48,10 @@ final class Tools {
 			case "go_to" -> goTo(args);
 			case "look" -> done(eyes.look(args.has("direction") ? args.get("direction").getAsString() : null));
 			case "find" -> done(eyes.find(args.get("block").getAsString()));
+			case "mods" -> done(pack.mods(text(args, "query")));
+			case "keys" -> done(pack.keys(text(args, "query")));
+			case "inventory" -> done(pack.inventory());
+			case "item_info" -> done(pack.itemInfo(args.get("slot").getAsInt()));
 			default -> done(error("Unknown tool."));
 		};
 	}
@@ -60,6 +66,11 @@ final class Tools {
 		}
 		BlockPos target = new BlockPos(coordinate(args, "x"), coordinate(args, "y"), coordinate(args, "z"));
 		return pilot.goTo(target, args.has("allow_digging") && args.get("allow_digging").getAsBoolean());
+	}
+
+	/** An optional argument: empty when left out. */
+	private static String text(JsonObject args, String name) {
+		return args.has(name) ? args.get(name).getAsString() : "";
 	}
 
 	/** getAsInt would silently wrap numbers that are too large. */
