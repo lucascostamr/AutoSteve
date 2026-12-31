@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "minecraft": { "command": "node", "args": ["server/server.ts"] }
+  }
+}
