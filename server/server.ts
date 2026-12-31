@@ -119,7 +119,7 @@ server.registerTool('place', {
 
 server.registerTool('use', {
   description: 'Right-click a block seen with look (x, y, z) or a creature (id from look), walking to it first. Opens '
-    + 'chests, furnaces and doors, sleeps in beds, tills, fills buckets, trades and breeds. With item, holds it first. '
+    + 'chests, furnaces and doors, sleeps in beds, tills, fills buckets and breeds animals. With item, holds it first. '
     + 'If a menu opens, read it with screen.',
   inputSchema: {
     x: z.int().optional(), y: z.int().optional(), z: z.int().optional(),
