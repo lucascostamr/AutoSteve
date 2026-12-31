@@ -18,11 +18,12 @@ public final class MinecraftMcp implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Minecraft client = Minecraft.getInstance();
-		pilot = new Pilot(client);
+		Eyes eyes = new Eyes(client);
+		pilot = new Pilot(client, new Defense(client, eyes));
 		KeyMapping controlKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.minecraft-mcp.control",
 				InputConstants.KEY_K, KeyMapping.Category.register(Identifier.fromNamespaceAndPath("minecraft-mcp", "main"))));
 		Keys keys = new Keys(client, controlKey);
-		Tools tools = new Tools(pilot, new Eyes(client), keys, controlKey, client);
+		Tools tools = new Tools(pilot, eyes, keys, controlKey, client);
 		ClientTickEvents.END_CLIENT_TICK.register(ticked -> {
 			while (controlKey.consumeClick()) {
 				if (ticked.player != null) {

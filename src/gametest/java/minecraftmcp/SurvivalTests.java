@@ -25,6 +25,8 @@ class SurvivalTests extends GameSuite {
 		test("attack and use do not reach through glass", this::noHitsThroughGlass);
 		test("move_item never leaves a stack on the cursor", this::nothingStaysOnCursor);
 		test("eating under a chest does not open it", this::eatingOpensNothing);
+		test("a hostile mob within reach is struck without being asked", this::defends);
+		test("running low on air sends the player up", this::surfaces);
 		test("respawn brings the player back", this::respawns);
 		command("clear @a");
 		command("kill @e[type=item]");
@@ -192,6 +194,41 @@ class SurvivalTests extends GameSuite {
 		call("respawn", "{}");
 		game.waitTicks(40);
 		check(call("status", "{}").json().get("health").getAsInt() == 20, call("status", "{}").text());
+	}
+
+	private void defends() {
+		command("difficulty easy");
+		command("clear @a");
+		command("summon husk 5.5 -60 9.5 {NoAI:1b}");
+		game.waitTicks(5);
+		check(call("status", "{}").json().getAsJsonArray("threats").size() == 1, call("status", "{}").text());
+		game.waitTicks(40);
+		float health = health("minecraft:husk");
+		command("tp @e[type=husk] 0 -200 0");
+		command("difficulty peaceful");
+		check(health < 20, health);
+	}
+
+	private float health(String type) {
+		return world.getServer().computeOnServer(server -> {
+			for (var entity : server.overworld().getAllEntities()) {
+				if (entity instanceof net.minecraft.world.entity.LivingEntity living && living.getY() > -100
+						&& BuiltInRegistries.ENTITY_TYPE.getKey(living.getType()).toString().equals(type)) {
+					return living.getHealth();
+				}
+			}
+			return 0f;
+		});
+	}
+
+	private void surfaces() {
+		command("fill 4 -60 6 6 -57 8 glass");
+		command("fill 5 -60 7 5 -57 7 water");
+		game.waitTicks(20 * 25);
+		int health = call("status", "{}").json().get("health").getAsInt();
+		boolean under = game.computeOnClient(client -> client.player.isUnderWater());
+		command("fill 4 -60 6 6 -57 8 air");
+		check(health == 20 && !under, health + " " + under);
 	}
 
 	private void noWrongBlock() {

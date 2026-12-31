@@ -23,7 +23,7 @@ singleplayer. Close any open screen before taking over: keys do not reach the mo
 
 | Tool | Does | Needs control |
 |---|---|---|
-| `status` | position, health, food, armor, held item, time of day, who is in control, current action | |
+| `status` | position, health, food, armor, held item, time of day, air, nearby threats, who is in control, current action | |
 | `look` | blocks and creatures in the line of sight; nothing hidden, out of view or unlit | |
 | `find` | searches the blocks seen earlier | |
 | `mods`, `keys` | installed mods; controls with the key set for each | |
@@ -44,6 +44,13 @@ singleplayer. Close any open screen before taking over: keys do not reach the mo
 
 Long actions end on completion, damage or takeover, and answer "still working" after 50 seconds. A fight goes on
 through damage, until health is down to 6.
+
+## Reflexes
+
+While the model is in control, the mod does two things without being asked, because the model takes seconds to react:
+it strikes a hostile mob that is within reach (not endermen, zombified piglins or other mobs that only fight back), and
+when air runs low it drops what it is doing and surfaces, then stays afloat until the next action.
+`status` and every action's reply list hostile mobs within 12 blocks that are in line of sight, even behind you.
 
 ## Keys the AI may press
 

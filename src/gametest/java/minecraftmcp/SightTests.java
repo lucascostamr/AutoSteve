@@ -12,6 +12,7 @@ class SightTests extends GameSuite {
 		test("what is behind you is only seen when looking there", this::behindNeedsLookingThere);
 		test("glass can be seen through", this::glassIsSeenThrough);
 		test("snow layers and paintings hide what is behind them", this::thinThingsHideThings);
+		test("creatures are seen as far as the game shows them", this::farCreaturesAreSeen);
 		test("solid blocks with see-through rules in the game still hide", this::oddBlocksHideThings);
 		test("unlit blocks are only reported as dark", this::darkBlocksAreNotNamed);
 	}
@@ -115,6 +116,18 @@ class SightTests extends GameSuite {
 		command("fill " + WALL + " air");
 		command("setblock 5 -59 12 air");
 		check(!view.contains("ancient_debris"), "through a painting: " + view);
+	}
+
+	private void farCreaturesAreSeen() {
+		int before = game.computeOnClient(client -> client.options.renderDistance().get());
+		game.runOnClient(client -> client.options.renderDistance().set(8));
+		game.waitTicks(40);
+		command("summon villager 5.5 -60 67.5 {NoAI:1b}");
+		game.waitTicks(40);
+		String view = call("look", "{}").text();
+		command("tp @e[type=villager] 0 -200 0");
+		game.runOnClient(client -> client.options.renderDistance().set(before));
+		check(view.contains("minecraft:villager"), view);
 	}
 
 	/** Both halves of a row of doors at once, without the updates that would break a lone half. */

@@ -3,6 +3,8 @@ package minecraftmcp;
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.Settings;
+import baritone.api.pathing.goals.GoalBlock;
+import baritone.api.utils.input.Input;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import java.time.Duration;
@@ -33,9 +35,17 @@ final class Pilot {
 	private boolean userInControl = true;
 	private boolean userAllowsBreaking;
 	private boolean userAllowsPlacing;
+	private boolean userFreeLook;
+	private final Defense defense;
+	/** Below this many ticks of air, out of 300, getting a breath comes before anything else. */
+	private static final int LOW_AIR = 120;
+	private boolean surfacing;
+	/** Where the player last stood with its head out of the water. */
+	private BlockPos lastBreath;
 
-	Pilot(Minecraft client) {
+	Pilot(Minecraft client, Defense defense) {
 		this.client = client;
+		this.defense = defense;
 	}
 
 	boolean userInControl() {
@@ -53,6 +63,8 @@ final class Pilot {
 		status.addProperty("time_of_day", player.level().getOverworldClockTime() % 24000);
 		status.addProperty("dimension", player.level().dimension().identifier().toString());
 		status.addProperty("control", userInControl ? "user" : "model");
+		status.addProperty("air", Math.max(0, player.getAirSupply() * 100 / player.getMaxAirSupply()));
+		status.add("threats", defense.threats());
 		status.add("action", task == null ? JsonNull.INSTANCE : task.describe());
 		return status;
 	}
@@ -117,6 +129,12 @@ final class Pilot {
 			takeOver();
 			return;
 		}
+		if (!userInControl && breathe()) {
+			return;
+		}
+		if (!userInControl && !(task instanceof AttackTask)) {
+			defense.tick(task == null);
+		}
 		if (task == null) {
 			return;
 		}
@@ -138,7 +156,50 @@ final class Pilot {
 		}
 	}
 
+	/** Gets the head out of the water before it is too late. @return true while that is all the player does */
+	private boolean breathe() {
+		LocalPlayer player = client.player;
+		if (!player.isUnderWater()) {
+			lastBreath = feet();
+		}
+		if (!surfacing) {
+			if (!player.isUnderWater() || player.getAirSupply() >= LOW_AIR) {
+				return false;
+			}
+			end("running out of air");
+			surfacing = true;
+		}
+		// Not merely out of the water for a moment: a jump clears the surface and falls back in.
+		if (!player.isInWater() && player.onGround()) {
+			stopSurfacing();
+			return false;
+		}
+		var above = player.level().getBlockState(BlockPos.containing(player.getEyePosition()).above());
+		boolean open = above.isAir() || above.getFluidState().isSource();
+		if (open || lastBreath == null) {
+			if (baritone().getCustomGoalProcess().isActive()) {
+				baritone().getPathingBehavior().cancelEverything(); // only when needed: it also lets go of the jump
+			}
+			// Held until the next task, which also keeps the player afloat afterwards.
+			baritone().getInputOverrideHandler().setInputForceState(Input.JUMP, true);
+		} else if (!baritone().getCustomGoalProcess().isActive()) {
+			// Something is in the way overhead: go back the way the player came.
+			baritone().getInputOverrideHandler().clearAllKeys();
+			baritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(lastBreath));
+		}
+		return true;
+	}
+
+	private void stopSurfacing() {
+		if (surfacing) {
+			surfacing = false;
+			baritone().getInputOverrideHandler().clearAllKeys();
+			baritone().getPathingBehavior().cancelEverything();
+		}
+	}
+
 	private void start(Task next) {
+		stopSurfacing();
 		task = next;
 		task.health = client.player.getHealth();
 		Settings settings = BaritoneAPI.getSettings();
@@ -146,6 +207,9 @@ final class Pilot {
 		userAllowsPlacing = settings.allowPlace.value;
 		settings.allowBreak.value = task.digging();
 		settings.allowPlace.value = task.digging();
+		// Free look moves the body without turning the view, which looks like walking backwards.
+		userFreeLook = settings.freeLook.value;
+		settings.freeLook.value = false;
 		task.start();
 	}
 
@@ -163,6 +227,7 @@ final class Pilot {
 	}
 
 	private void takeOver() {
+		stopSurfacing();
 		userInControl = true;
 		end("user took over");
 		baritone().getPathingBehavior().forceCancel(); // the user's keys must work at once, even mid-jump
@@ -190,6 +255,7 @@ final class Pilot {
 		baritone().getPathingBehavior().cancelEverything();
 		BaritoneAPI.getSettings().allowBreak.value = userAllowsBreaking;
 		BaritoneAPI.getSettings().allowPlace.value = userAllowsPlacing;
+		BaritoneAPI.getSettings().freeLook.value = userFreeLook;
 		return ended.reply;
 	}
 

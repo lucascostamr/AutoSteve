@@ -18,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.AbstractBannerBlock;
@@ -159,7 +160,7 @@ final class Eyes {
 	/** Whether the player could see this creature or item by turning towards it: nothing in between, and lit. */
 	boolean sees(Entity entity) {
 		LocalPlayer player = client.player;
-		if (player.distanceTo(entity) > range()) {
+		if (!inSight(entity)) {
 			return false;
 		}
 		ClientLevel level = (ClientLevel) player.level();
@@ -167,6 +168,12 @@ final class Eyes {
 		return !entity.isInvisible() && (clearLine(level, eyes, entity.getEyePosition())
 				|| clearLine(level, eyes, entity.getBoundingBox().getCenter()))
 				&& (level.getMaxLocalRawBrightness(entity.blockPosition()) > 0 || player.hasEffect(MobEffects.NIGHT_VISION));
+	}
+
+	/** Counts a creature as named to the model, which may then be attacked or used by id. */
+	void report(int id) {
+		forgetOtherWorlds();
+		reported.add(id);
 	}
 
 	/** Whether look has ever named this creature. */
@@ -212,11 +219,22 @@ final class Eyes {
 	}
 
 	private int range() {
-		LocalPlayer player = client.player;
-		if (player.hasEffect(MobEffects.BLINDNESS) || player.hasEffect(MobEffects.DARKNESS)) {
+		if (blinded()) {
 			return 5;
 		}
 		return Math.min(MAX_RANGE, client.options.renderDistance().get() * 16);
+	}
+
+	/** Creatures show as far as the game draws them for the player, which is well beyond where blocks are read. */
+	private boolean inSight(Entity entity) {
+		double distance = client.player.distanceToSqr(entity);
+		int chunks = client.options.renderDistance().get();
+		double limit = blinded() ? 5 : chunks * 16;
+		return distance <= limit * limit && entity.shouldRenderAtSqrDistance(distance);
+	}
+
+	private boolean blinded() {
+		return client.player.hasEffect(MobEffects.BLINDNESS) || client.player.hasEffect(MobEffects.DARKNESS);
 	}
 
 	private void cast(Frame frame, View view) {
@@ -338,11 +356,10 @@ final class Eyes {
 	private JsonArray entities(List<Frame> frames) {
 		LocalPlayer player = client.player;
 		Vec3 eyes = player.getEyePosition();
-		int range = range();
 		List<Entity> visible = new ArrayList<>();
 		for (Entity entity : client.level.entitiesForRendering()) {
 			Vec3 offset = entity.getBoundingBox().getCenter().subtract(eyes);
-			if (entity == player || offset.length() > range || entity.isInvisible()
+			if (entity == player || !inSight(entity) || entity.isInvisible()
 					|| frames.stream().noneMatch(frame -> frame.contains(offset))
 					|| !clearLine(client.level, eyes, entity.getEyePosition())
 							&& !clearLine(client.level, eyes, entity.getBoundingBox().getCenter())
@@ -353,9 +370,11 @@ final class Eyes {
 				visible.add(entity);
 			}
 		}
-		visible.sort(Comparator.comparingDouble(player::distanceTo));
+		// Creatures before dropped items and the like, so that a pile of drops does not hide a villager.
+		visible.sort(Comparator.<Entity, Boolean>comparing(entity -> !(entity instanceof LivingEntity))
+				.thenComparingDouble(player::distanceTo));
 		JsonArray entities = new JsonArray();
-		visible.stream().limit(20).forEach(entity -> {
+		visible.stream().limit(40).forEach(entity -> {
 			JsonObject seen = new JsonObject();
 			reported.add(entity.getId());
 			seen.addProperty("id", entity.getId());

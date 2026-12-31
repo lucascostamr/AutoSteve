@@ -127,7 +127,8 @@ abstract class Task {
 	}
 
 	/** A point of the creature that a click could land on: close enough, with no block or other creature in the way. */
-	Vec3 aimAt(Entity target) {
+	static Vec3 aimAt(Entity target) {
+		Minecraft client = Minecraft.getInstance();
 		Vec3 eyes = client.player.getEyePosition();
 		AABB box = target.getBoundingBox();
 		Vec3 nearest = new Vec3(Math.clamp(eyes.x, box.minX, box.maxX), Math.clamp(eyes.y, box.minY, box.maxY),
@@ -189,7 +190,8 @@ abstract class Task {
 		return null;
 	}
 
-	void lookAt(Vec3 point) {
+	static void lookAt(Vec3 point) {
+		Minecraft client = Minecraft.getInstance();
 		Vec3 way = point.subtract(client.player.getEyePosition());
 		client.player.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
 		client.player.setXRot((float) -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z))));

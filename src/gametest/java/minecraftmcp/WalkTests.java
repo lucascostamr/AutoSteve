@@ -17,6 +17,7 @@ class WalkTests extends GameSuite {
 		test("the user has to hand over control first", this::userHandsOverControl);
 		test("go_to walks to the target", this::goToWalksToTheTarget);
 		test("stop ends the walk", this::stopEndsTheWalk);
+		test("the player turns to face the way it walks", this::facesTheWayItWalks);
 		test("a movement key gives control back to the user", this::movementKeyTakesOver);
 		test("the control key ends the walk", this::controlKeyEndsTheWalk);
 		test("damage ends the walk", this::damageEndsTheWalk);
@@ -46,6 +47,15 @@ class WalkTests extends GameSuite {
 		checkStandingStill();
 		game.getInput().pressKey(InputConstants.KEY_K);
 		check(call("status", "{}").json().get("control").getAsString().equals("model"), "still paused");
+	}
+
+	private void facesTheWayItWalks() {
+		// Starts looking south; the target is behind.
+		var walk = mcp.call("go_to", "{\"x\":5,\"y\":-60,\"z\":1}");
+		game.waitTicks(15);
+		float yaw = game.computeOnClient(client -> client.player.getYRot());
+		await(walk);
+		check(Math.abs(Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw)) - 180) < 30, "walked north looking " + yaw);
 	}
 
 	private void goToWalksToTheTarget() {

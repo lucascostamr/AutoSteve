@@ -4,6 +4,7 @@ import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.pathing.goals.GoalNear;
 import com.google.gson.JsonObject;
 import java.util.stream.IntStream;
+import net.minecraft.client.Minecraft;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -63,6 +64,11 @@ final class AttackTask extends Task {
 	@Override
 	void start() {
 		lastSeen = target.position();
+		holdWeapon(client);
+	}
+
+	/** The hardest hitting thing in the hotbar. */
+	static void holdWeapon(Minecraft client) {
 		var inventory = client.player.getInventory();
 		// A sword also hits whoever stands next to the target, so it stays away while there are other players.
 		boolean alone = client.level.players().size() == 1;
