@@ -18,7 +18,8 @@ Minecraft Java 26.3, Fabric, Linux. Use it in singleplayer or on your own server
 
 Join a world and press **K** to hand over control. It starts with you, and goes back to you when you leave the world.
 Press **K**, or walk or jump yourself, to take over; the model then has to wait until you press **K** again.
-Close any open screen first: keys do not reach the mod while one is open.
+While the model is in control, the game keeps running when you switch to another window. The menu (Esc) still pauses
+singleplayer. Close any open screen before taking over: keys do not reach the mod while one is open.
 
 | Tool | Does |
 |---|---|

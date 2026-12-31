@@ -2,13 +2,16 @@ package minecraftmcp;
 
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
 
 @SuppressWarnings("UnstableApiUsage")
 public class PlayGameTest implements FabricClientGameTest {
@@ -40,6 +43,7 @@ public class PlayGameTest implements FabricClientGameTest {
 				test("a long walk reports back and can be continued", this::longWalkReportsBack);
 				test("a walk that ends unattended is still reported", this::unattendedEndIsReported);
 				test("a movement key takes over between walks too", this::movementKeyTakesOverBetweenWalks);
+				test("switching windows only pauses the game for the user", this::switchingWindowsPausesOnlyForUser);
 				test("sneaking does not take over", this::sneakingDoesNotTakeOver);
 				test("go_to answers in a minecart", this::answersInMinecart);
 				test("impossible coordinates are refused", this::refusesImpossibleCoordinates);
@@ -154,6 +158,42 @@ public class PlayGameTest implements FabricClientGameTest {
 		game.getInput().holdKeyFor(options -> options.keyLeft, 3);
 		check(call("go_to", FAR).error(), "moved without permission");
 		game.getInput().pressKey(InputConstants.KEY_K);
+	}
+
+	private void switchingWindowsPausesOnlyForUser() {
+		CompletableFuture<McpClient.Result> walk = walkFar();
+		setWindowFocused(false);
+		waitLongerThanThePauseDelay();
+		check(!game.computeOnClient(Minecraft::isPaused), "paused while the model plays");
+		check(call("stop", "{}").json().getAsJsonObject("position").get("x").getAsInt() > 9, "did not keep walking");
+		await(walk);
+
+		game.getInput().pressKey(InputConstants.KEY_K);
+		waitLongerThanThePauseDelay();
+		check(game.computeOnClient(Minecraft::isPaused), "should pause for the user");
+
+		setWindowFocused(true);
+		game.setScreen(() -> null);
+		game.getInput().pressKey(InputConstants.KEY_K);
+		game.waitTicks(2);
+	}
+
+	/** Minecraft pauses half a second (real time, not ticks) after losing the focus. */
+	private void waitLongerThanThePauseDelay() {
+		long start = System.nanoTime();
+		game.waitFor(client -> System.nanoTime() - start > 1_500_000_000L, ClientGameTestContext.NO_TIMEOUT);
+	}
+
+	private void setWindowFocused(boolean focused) {
+		game.runOnClient(client -> {
+			try {
+				Field field = Window.class.getDeclaredField("focused");
+				field.setAccessible(true);
+				field.setBoolean(client.getWindow(), focused);
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
 	}
 
 	private void sneakingDoesNotTakeOver() {

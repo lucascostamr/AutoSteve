@@ -9,10 +9,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 public final class MinecraftMcp implements ClientModInitializer {
+	private static Pilot pilot;
+
+	public static boolean modelInControl() {
+		return pilot != null && !pilot.userInControl();
+	}
+
 	@Override
 	public void onInitializeClient() {
 		Minecraft client = Minecraft.getInstance();
-		Pilot pilot = new Pilot(client);
+		pilot = new Pilot(client);
 		KeyMapping controlKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.minecraft-mcp.control",
 				InputConstants.KEY_K, KeyMapping.Category.register(Identifier.fromNamespaceAndPath("minecraft-mcp", "main"))));
 		Tools tools = new Tools(pilot, controlKey, client);
