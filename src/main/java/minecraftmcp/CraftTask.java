@@ -71,8 +71,9 @@ final class CraftTask extends Task {
 
 	@Override
 	void cleanUp() {
-		if (table == null) {
+		if (table == null && client.player.containerMenu == client.player.inventoryMenu) {
 			// Has the server hand back whatever is left in the grid, without closing anything on the user's screen.
+			// The server closes whichever menu is open, so only send this when that is the inventory.
 			client.player.connection.send(new ServerboundContainerClosePacket(client.player.inventoryMenu.containerId));
 		} else if (openedTable && client.player.containerMenu instanceof CraftingMenu) {
 			// A table the user opened stays open.

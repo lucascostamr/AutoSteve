@@ -2,6 +2,11 @@ package minecraftmcp;
 
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Mining and crafting, using only what the player has seen and unlocked. */
 class ActionTests extends GameSuite {
@@ -17,6 +22,7 @@ class ActionTests extends GameSuite {
 		test("taking over right after craft leaves no menu open", this::takeoverLeavesNoMenu);
 		test("stopping a craft keeps the ingredients", this::stoppingKeepsIngredients);
 		test("crafting leaves the user's own screens alone", this::keepsUserScreens);
+		test("a refused craft leaves the open chest working", this::keepsOpenChest);
 		test("a stopped craft closes its table even if a walk follows", this::closesTableBeforeWalking);
 		test("closing the crafting table ends the craft", this::closingTheTableEndsCrafting);
 		command("clear @a");
@@ -165,6 +171,26 @@ class ActionTests extends GameSuite {
 		boolean stillOpen = game.computeOnClient(client -> client.gui.screen() != null);
 		game.setScreen(() -> null);
 		check(stillOpen, "closed the chat");
+	}
+
+	private void keepsOpenChest() {
+		command("clear @a");
+		command("give @a oak_log 1");
+		command("setblock 5 -60 9 chest");
+		game.waitTicks(20);
+		game.runOnClient(client -> client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND,
+				new BlockHitResult(new Vec3(5.5, -59.5, 9.1), Direction.NORTH, new BlockPos(5, -60, 9), false)));
+		game.waitFor(client -> client.gui.screen() != null);
+		check(call("craft", "{\"item\":\"oak_planks\"}").text().contains("a menu is open"), "crafted through a chest");
+		game.waitTicks(10);
+		boolean serverStillOpen = world.getServer().computeOnServer(server -> {
+			var player = server.getPlayerList().getPlayers().getFirst();
+			return player.containerMenu != player.inventoryMenu;
+		});
+		game.setScreen(() -> null);
+		game.runOnClient(client -> client.player.closeContainer());
+		command("setblock 5 -60 9 air");
+		check(serverStillOpen, "the server closed the chest");
 	}
 
 	private void closesTableBeforeWalking() {
