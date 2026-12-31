@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "id": "minecraft-mcp",
+  "id": "autosteve",
   "version": "${version}",
-  "name": "Minecraft MCP",
+  "name": "AutoSteve",
   "description": "Lets an AI model play as your own character, with you in control.",
   "environment": "client",
-  "entrypoints": { "client": ["minecraftmcp.MinecraftMcp"] },
-  "mixins": ["minecraft-mcp.mixins.json"],
+  "entrypoints": { "client": ["autosteve.AutoSteve"] },
+  "mixins": ["autosteve.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.3",

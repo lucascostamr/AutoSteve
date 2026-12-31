@@ -1,4 +1,4 @@
-# Minecraft MCP
+# AutoSteve
 
 Lets an AI model play Minecraft as your own character, over MCP. You hand over control and take it back at any time.
 
@@ -10,7 +10,7 @@ Minecraft Java 26.3, Fabric, Linux. Use it in singleplayer or on your own server
 
 1. `make build`
 2. Install Fabric Loader 0.20.1+ for Minecraft 26.3.
-3. Put these in the `mods` folder: `build/libs/minecraft-mcp-0.1.0.jar`, `libs/baritone-api-fabric-1.20.0.jar`,
+3. Put these in the `mods` folder: `build/libs/autosteve-0.1.0.jar`, `libs/baritone-api-fabric-1.20.0.jar`,
    and Fabric API for 26.3.
 4. Run `claude` in this folder: `.mcp.json` connects it to the game (Node 24+). No other folder gets the tools.
 
@@ -54,9 +54,9 @@ when air runs low it drops what it is doing and surfaces, then stays afloat unti
 
 ## Keys the AI may press
 
-None at first. In the game, type `/mcpkeys allow <id>` (Tab completes it), `/mcpkeys deny <id>` or `/mcpkeys list`.
+None at first. In the game, type `/autosteve allow <id>` (Tab completes it), `/autosteve deny <id>` or `/autosteve list`.
 Moving, chat, commands and the K key can never be approved. Approvals are saved in
-`config/minecraft-mcp-keys.txt`. A key does whatever the game or mod bound to it, so approve with that in mind.
+`config/autosteve-keys.txt`. A key does whatever the game or mod bound to it, so approve with that in mind.
 
 ## Fair play
 
@@ -72,6 +72,6 @@ Moving, chat, commands and the K key can never be approved. Approvals are saved 
 Everything runs in a container: `make test` (server test, then a real game client on a virtual display), `make build`.
 The log of the last game test is `build/client-test.log`.
 
-- The socket is `$XDG_RUNTIME_DIR/minecraft-mcp.sock`. That directory is private to your user, so there is no token.
+- The socket is `$XDG_RUNTIME_DIR/autosteve.sock`. That directory is private to your user, so there is no token.
 - Known issue: Baritone 1.20.0 keeps threads alive, so Minecraft can linger for about 15 seconds after quitting and
   then write a crash report. This happens after the world is saved.

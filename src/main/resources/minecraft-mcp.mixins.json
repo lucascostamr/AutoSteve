@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "minecraftmcp.mixin",
-  "compatibilityLevel": "JAVA_25",
-  "client": ["KeyMappingAccessor", "MinecraftAccessor", "MinecraftMixin"],
-  "injectors": { "defaultRequire": 1 }
-}

@@ -4,7 +4,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 
-const server = new McpServer({ name: 'minecraft', version: '0.1.0' })
+const server = new McpServer({ name: 'autosteve', version: '0.1.0' })
 
 server.registerTool('status', {
   description: 'Position, health and food (both out of 20), dimension, who is in control, and the current action.',
@@ -79,7 +79,7 @@ server.registerTool('screen', {
 
 server.registerTool('press_key', {
   description: 'Press a control once, by its id from keys. Only controls the user approved in the game work; '
-    + 'the user approves one by typing /mcpkeys allow <id>. Check screen or look afterwards to see what happened.',
+    + 'the user approves one by typing /autosteve allow <id>. Check screen or look afterwards to see what happened.',
   inputSchema: { id: z.string() },
 }, (args, { signal }) => askGame('press_key', args, signal))
 
@@ -156,9 +156,9 @@ server.registerTool('respawn', { description: 'Come back after dying.' },
 /** One connection per call: closing it is how the game learns that the call was cancelled. */
 function askGame(tool: string, args: object, signal: AbortSignal) {
   const { promise, resolve } = Promise.withResolvers<string>()
-  const socket = connect(join(process.env.XDG_RUNTIME_DIR ?? '', 'minecraft-mcp.sock'))
+  const socket = connect(join(process.env.XDG_RUNTIME_DIR ?? '', 'autosteve.sock'))
   const unreachable = JSON.stringify({
-    error: 'Minecraft is not reachable. Ask the user to start it with the Minecraft MCP mod installed.',
+    error: 'Minecraft is not reachable. Ask the user to start it with the AutoSteve mod installed.',
   })
   let reply = ''
   socket.setEncoding('utf8')

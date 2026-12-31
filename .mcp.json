@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "minecraft": { "command": "node", "args": ["server/server.ts"] }
+    "autosteve": { "command": "node", "args": ["server/server.ts"] }
   }
 }

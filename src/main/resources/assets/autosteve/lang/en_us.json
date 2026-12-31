@@ -1,0 +1,6 @@
+{
+  "key.category.autosteve.main": "AutoSteve",
+  "key.autosteve.control": "Hand over / take back control",
+  "autosteve.control.model": "The AI is in control. Move to take over.",
+  "autosteve.control.user": "You are in control."
+}

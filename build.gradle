@@ -14,7 +14,7 @@ dependencies {
 fabricApi {
 	configureTests {
 		createSourceSet = true
-		modId = 'minecraft-mcp-test'
+		modId = 'autosteve-test'
 		enableGameTests = false
 		enableClientGameTests = true
 	}
@@ -29,6 +29,6 @@ processResources {
 tasks.withType(JavaCompile).configureEach { options.release = 25 }
 
 loom.runs.named('clientGameTest') {
-	vmArg "-Dminecraftmcp.server=${file('server/server.ts')}"
-	vmArg '-Dminecraftmcp.maxWaitSeconds=6'
+	vmArg "-Dautosteve.server=${file('server/server.ts')}"
+	vmArg '-Dautosteve.maxWaitSeconds=6'
 }

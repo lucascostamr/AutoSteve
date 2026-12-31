@@ -1,4 +1,4 @@
-# Minecraft MCP
+# AutoSteve
 
 See README.md for the architecture and commands (`make test`, `make build`; never run Gradle or npm on the host).
 
