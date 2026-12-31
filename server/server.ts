@@ -13,7 +13,7 @@ server.registerTool('status', {
 
 server.registerTool('go_to', {
   description: 'Walk to a block (y is the height of the feet). Returns when you arrive, get hurt, find no route, '
-    + 'or the user takes over. After 50 seconds it returns "still walking" while you keep going: '
+    + 'or the user takes over. After 50 seconds it returns "still working" while you keep going: '
     + 'call it again with the same arguments to keep waiting, or call stop.',
   inputSchema: {
     x: z.int(),
@@ -25,7 +25,7 @@ server.registerTool('go_to', {
 }, (args, { signal }) => askGame('go_to', args, signal))
 
 server.registerTool('stop', {
-  description: 'Stop walking.',
+  description: 'Stop walking, mining or crafting.',
 }, ({ signal }) => askGame('stop', {}, signal))
 
 server.registerTool('look', {
@@ -86,6 +86,26 @@ server.registerTool('press_key', {
 server.registerTool('close_screen', {
   description: 'Close the open menu.',
 }, ({ signal }) => askGame('close_screen', {}, signal))
+
+server.registerTool('mine', {
+  description: 'Break blocks you have seen with look, in the order given, then pick up what they dropped. '
+    + 'Walks to each one. Ends when done, or if you get hurt or the user takes over. After 50 seconds it returns '
+    + '"still working": call it again with the same arguments.',
+  inputSchema: {
+    blocks: z.array(z.array(z.int()).length(3)).min(1).max(32).describe('Positions [x,y,z] taken from look or find.'),
+    allow_digging: z.boolean().default(false).describe(
+      'Also break and place other blocks to get there. Can damage builds.'),
+  },
+}, (args, { signal }) => askGame('mine', args, signal))
+
+server.registerTool('craft', {
+  description: 'Craft an item with a recipe the player has unlocked, from what they carry. Recipes larger than '
+    + '2x2 need a crafting table that was seen with look; the player walks to it.',
+  inputSchema: {
+    item: z.string().describe('Item id, such as oak_planks or minecraft:chest.'),
+    count: z.int().min(1).max(640).default(1),
+  },
+}, (args, { signal }) => askGame('craft', args, signal))
 
 /** One connection per call: closing it is how the game learns that the call was cancelled. */
 function askGame(tool: string, args: object, signal: AbortSignal) {

@@ -1,6 +1,10 @@
 package minecraftmcp;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -59,19 +63,58 @@ final class Tools {
 			case "screen" -> done(menus.read());
 			case "close_screen" -> done(pilot.userInControl() ? notInControl() : menus.close());
 			case "press_key" -> done(pressKey(text(args, "id")));
+			case "mine" -> mine(args);
+			case "craft" -> craft(args);
 			default -> done(error("Unknown tool."));
 		};
 	}
 
-	private CompletableFuture<JsonObject> goTo(JsonObject args) {
+	/** @return why the player cannot act now, or null */
+	private JsonObject cannotAct() {
 		if (pilot.userInControl()) {
-			return done(notInControl());
+			return notInControl();
 		}
-		if (client.player.isDeadOrDying()) {
-			return done(error("You are dead. Ask the user to respawn."));
+		return client.player.isDeadOrDying() ? error("You are dead. Ask the user to respawn.") : null;
+	}
+
+	private CompletableFuture<JsonObject> mine(JsonObject args) {
+		JsonObject refusal = cannotAct();
+		if (refusal != null) {
+			return done(refusal);
+		}
+		List<BlockPos> blocks = new ArrayList<>();
+		for (JsonElement element : args.getAsJsonArray("blocks")) {
+			JsonArray xyz = element.getAsJsonArray();
+			BlockPos pos = new BlockPos(xyz.get(0).getAsBigDecimal().intValueExact(), xyz.get(1).getAsBigDecimal().intValueExact(),
+					xyz.get(2).getAsBigDecimal().intValueExact());
+			if (!eyes.remembers(pos)) {
+				return done(error("Only blocks seen with look can be mined, and nothing was seen at " + pos.toShortString() + "."));
+			}
+			blocks.add(pos);
+		}
+		if (blocks.isEmpty() || blocks.size() > 32) {
+			return done(error("Give between 1 and 32 blocks."));
+		}
+		return pilot.run(new MineTask(blocks, flag(args, "allow_digging")));
+	}
+
+	private CompletableFuture<JsonObject> craft(JsonObject args) {
+		JsonObject refusal = cannotAct();
+		if (refusal != null) {
+			return done(refusal);
+		}
+		int count = args.has("count") ? args.get("count").getAsInt() : 1;
+		Object plan = Crafting.plan(client, eyes, text(args, "item"), count);
+		return plan instanceof Task task ? pilot.run(task) : done(error((String) plan));
+	}
+
+	private CompletableFuture<JsonObject> goTo(JsonObject args) {
+		JsonObject refusal = cannotAct();
+		if (refusal != null) {
+			return done(refusal);
 		}
 		BlockPos target = new BlockPos(coordinate(args, "x"), coordinate(args, "y"), coordinate(args, "z"));
-		return pilot.goTo(target, args.has("allow_digging") && args.get("allow_digging").getAsBoolean());
+		return pilot.run(new WalkTask(target, flag(args, "allow_digging")));
 	}
 
 	private JsonObject notInControl() {
@@ -95,6 +138,10 @@ final class Tools {
 	/** An optional argument: empty when left out. */
 	private static String text(JsonObject args, String name) {
 		return args.has(name) ? args.get(name).getAsString() : "";
+	}
+
+	private static boolean flag(JsonObject args, String name) {
+		return args.has(name) && args.get(name).getAsBoolean();
 	}
 
 	/** getAsInt would silently wrap numbers that are too large. */

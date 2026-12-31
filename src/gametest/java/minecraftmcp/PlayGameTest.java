@@ -28,6 +28,7 @@ public class PlayGameTest extends GameSuite implements FabricClientGameTest {
 				new SightTests().run();
 				new PackTests().run();
 				new KeyTests().run();
+				new ActionTests().run();
 				command("tp @a 5.5 -60 7.5 0 0");
 				game.waitTicks(10);
 				unfinished = walking.walkFar();

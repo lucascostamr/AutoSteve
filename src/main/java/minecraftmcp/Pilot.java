@@ -3,7 +3,6 @@ package minecraftmcp;
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.Settings;
-import baritone.api.pathing.goals.GoalBlock;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import java.time.Duration;
@@ -16,34 +15,16 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
-/** Moves the player for the model, one walk at a time. Client thread only. */
+/** Acts for the model, one task at a time, while the user allows it. Client thread only. */
 final class Pilot {
 	/** Below 60 seconds, the usual request timeout of MCP clients. */
 	private static final long MAX_WAIT_NANOS = Duration.ofSeconds(Integer.getInteger("minecraftmcp.maxWaitSeconds", 50)).toNanos();
 
-	private static final class Walk {
-		final BlockPos target;
-		final boolean digging;
-		/** Completed when the walk ends or the caller has waited long enough. */
-		CompletableFuture<JsonObject> reply;
-		long waitingSince;
-		float health;
-
-		Walk(BlockPos target, boolean digging) {
-			this.target = target;
-			this.digging = digging;
-		}
-
-		boolean leadsTo(BlockPos target, boolean digging) {
-			return this.target.equals(target) && this.digging == digging;
-		}
-	}
-
 	private final Minecraft client;
 	/** Null while the player stands still or moves by hand. */
-	private Walk walk;
-	/** A walk that failed while nobody was waiting, and how. Reported when the model asks for that walk again. */
-	private Walk unreported;
+	private Task task;
+	/** A task that failed while nobody was waiting, and how. Reported when the model asks for it again. */
+	private Task unreported;
 	private String unreportedResult;
 	private boolean userInControl = true;
 	private boolean userAllowsBreaking;
@@ -65,26 +46,26 @@ final class Pilot {
 		status.addProperty("food", player.getFoodData().getFoodLevel());
 		status.addProperty("dimension", player.level().dimension().identifier().toString());
 		status.addProperty("control", userInControl ? "user" : "model");
-		status.add("action", walk == null ? JsonNull.INSTANCE : action());
+		status.add("action", task == null ? JsonNull.INSTANCE : task.describe());
 		return status;
 	}
 
-	/** Asking for the walk already under way continues it instead of starting over. */
-	CompletableFuture<JsonObject> goTo(BlockPos target, boolean digging) {
-		Walk ended = unreported;
+	/** Asking for what is already under way continues it instead of starting over. */
+	CompletableFuture<JsonObject> run(Task next) {
+		Task ended = unreported;
 		unreported = null;
-		if (ended != null && ended.leadsTo(target, digging)) {
-			return CompletableFuture.completedFuture(result(unreportedResult));
+		if (ended != null && ended.key().equals(next.key())) {
+			return CompletableFuture.completedFuture(result(ended, unreportedResult));
 		}
-		if (walk != null && walk.leadsTo(target, digging)) {
-			walk.reply.complete(result("still walking")); // only the latest caller waits
+		if (task != null && task.key().equals(next.key())) {
+			task.reply.complete(result(task, "still working")); // only the latest caller waits
 		} else {
 			end("replaced");
-			start(new Walk(target, digging));
+			start(next);
 		}
-		walk.reply = new CompletableFuture<>();
-		walk.waitingSince = System.nanoTime();
-		return walk.reply;
+		task.reply = new CompletableFuture<>();
+		task.waitingSince = System.nanoTime();
+		return task.reply;
 	}
 
 	JsonObject stop() {
@@ -112,48 +93,45 @@ final class Pilot {
 			takeOver();
 			return;
 		}
-		if (walk == null) {
+		if (task == null) {
 			return;
 		}
-		if (client.player.getHealth() < walk.health) {
+		if (client.player.getHealth() < task.health) {
 			end("took damage");
 			return;
 		}
-		walk.health = client.player.getHealth();
-		boolean walking = baritone().getCustomGoalProcess().isActive();
-		if (walk.target.equals(feet()) && (client.player.onGround() || !walking)) {
-			end("arrived");
+		task.health = client.player.getHealth();
+		String outcome = task.tick();
+		if (outcome != null) {
+			end(outcome);
 			return;
 		}
-		if (!walking) {
-			end("no route found");
-			return;
-		}
-		if (System.nanoTime() - walk.waitingSince > MAX_WAIT_NANOS) {
-			walk.reply.complete(result("still walking"));
+		if (System.nanoTime() - task.waitingSince > MAX_WAIT_NANOS) {
+			task.reply.complete(result(task, "still working"));
 		}
 	}
 
-	private void start(Walk next) {
-		walk = next;
-		walk.health = client.player.getHealth();
+	private void start(Task next) {
+		task = next;
+		task.health = client.player.getHealth();
 		Settings settings = BaritoneAPI.getSettings();
 		userAllowsBreaking = settings.allowBreak.value;
 		userAllowsPlacing = settings.allowPlace.value;
-		settings.allowBreak.value = walk.digging;
-		settings.allowPlace.value = walk.digging;
-		baritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(walk.target));
+		settings.allowBreak.value = task.digging();
+		settings.allowPlace.value = task.digging();
+		task.start();
 	}
 
-	private void end(String result) {
-		if (walk == null) {
+	private void end(String outcome) {
+		if (task == null) {
 			return;
 		}
-		Walk ended = walk;
-		boolean waiting = release().complete(result(result));
-		if (!waiting && (result.equals("took damage") || result.equals("no route found"))) {
+		Task ended = task;
+		CompletableFuture<JsonObject> reply = release();
+		boolean waiting = reply.complete(result(ended, outcome));
+		if (!waiting && !outcome.equals("stopped") && !outcome.equals("replaced") && !outcome.equals("user took over")) {
 			unreported = ended;
-			unreportedResult = result;
+			unreportedResult = outcome;
 		}
 	}
 
@@ -167,18 +145,19 @@ final class Pilot {
 	private void leaveWorld() {
 		userInControl = true;
 		unreported = null;
-		if (walk != null) {
+		if (task != null) {
 			release().complete(Tools.error("The world was closed."));
 		}
 	}
 
 	private CompletableFuture<JsonObject> release() {
-		CompletableFuture<JsonObject> reply = walk.reply;
-		walk = null;
+		Task ended = task;
+		task = null;
+		ended.cleanUp();
 		baritone().getPathingBehavior().cancelEverything();
 		BaritoneAPI.getSettings().allowBreak.value = userAllowsBreaking;
 		BaritoneAPI.getSettings().allowPlace.value = userAllowsPlacing;
-		return reply;
+		return ended.reply;
 	}
 
 	/** Without sneak, which can be a toggle that stays on. */
@@ -188,28 +167,28 @@ final class Pilot {
 				.anyMatch(KeyMapping::isDown);
 	}
 
-	private JsonObject action() {
-		JsonObject action = new JsonObject();
-		action.add("go_to", json(walk.target));
-		return action;
-	}
-
 	private BlockPos feet() {
 		return baritone().getPlayerContext().playerFeet();
 	}
 
-	private JsonObject result(String result) {
+	private JsonObject result(String outcome) {
 		JsonObject reply = new JsonObject();
-		reply.addProperty("result", result);
+		reply.addProperty("result", outcome);
 		status().asMap().forEach(reply::add);
 		return reply;
 	}
 
-	private static IBaritone baritone() {
-		return BaritoneAPI.getProvider().getPrimaryBaritone();
+	private JsonObject result(Task finished, String outcome) {
+		JsonObject reply = result(outcome);
+		finished.report(reply);
+		return reply;
 	}
 
-	private static JsonObject json(BlockPos pos) {
+	private static IBaritone baritone() {
+		return Task.baritone();
+	}
+
+	static JsonObject json(BlockPos pos) {
 		JsonObject position = new JsonObject();
 		position.addProperty("x", pos.getX());
 		position.addProperty("y", pos.getY());

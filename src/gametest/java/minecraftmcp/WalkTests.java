@@ -89,9 +89,9 @@ class WalkTests extends GameSuite {
 
 	private void longWalkReportsBack() {
 		String target = "{\"x\":300,\"y\":-60,\"z\":7}";
-		check(result(mcp.call("go_to", target)).equals("still walking"), "no report");
+		check(result(mcp.call("go_to", target)).equals("still working"), "no report");
 		double before = game.computeOnClient(client -> client.player.getX());
-		check(result(mcp.call("go_to", target)).equals("still walking"), "no second report");
+		check(result(mcp.call("go_to", target)).equals("still working"), "no second report");
 		double after = game.computeOnClient(client -> client.player.getX());
 		check(after > before + 5, "did not continue: " + before + " to " + after);
 		call("stop", "{}");
@@ -99,17 +99,17 @@ class WalkTests extends GameSuite {
 
 	private void unattendedEndIsReported() {
 		String target = "{\"x\":300,\"y\":-60,\"z\":7}";
-		check(result(mcp.call("go_to", target)).equals("still walking"), "ended early");
+		check(result(mcp.call("go_to", target)).equals("still working"), "ended early");
 		world.getServer().runCommand("damage @p 4");
 		game.waitTicks(20);
 		check(result(mcp.call("go_to", target)).equals("took damage"), "the damage was not reported");
 		checkStandingStill();
 
-		check(result(mcp.call("go_to", target)).equals("still walking"), "ended early");
+		check(result(mcp.call("go_to", target)).equals("still working"), "ended early");
 		world.getServer().runCommand("damage @p 4");
 		game.waitTicks(20);
 		call("stop", "{}");
-		check(result(mcp.call("go_to", target)).equals("still walking"), "stop should forget the old walk");
+		check(result(mcp.call("go_to", target)).equals("still working"), "stop should forget the old walk");
 		call("stop", "{}");
 		world.getServer().runCommand("effect give @a instant_health 1 5");
 	}
@@ -190,7 +190,7 @@ class WalkTests extends GameSuite {
 		walkFar();
 		mcp.cancelLast();
 		checkStandingStill();
-		check(call("status", "{}").json().get("action").isJsonNull(), "still walking");
+		check(call("status", "{}").json().get("action").isJsonNull(), "still working");
 	}
 
 	private void digsOnlyWhenAllowed() {
