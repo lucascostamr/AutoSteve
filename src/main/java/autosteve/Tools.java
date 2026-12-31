@@ -43,6 +43,13 @@ final class Tools {
 		return CompletableFuture.supplyAsync(() -> run(tool, args), calls::add).thenCompose(reply -> reply);
 	}
 
+	/** The user turned the server off: whatever the model had is theirs again. Client thread only. */
+	void takeBack() {
+		if (client.player != null && !pilot.userInControl()) {
+			pilot.toggleControl();
+		}
+	}
+
 	void tick() {
 		eyes.forgetOtherWorlds();
 		for (Runnable call = calls.poll(); call != null; call = calls.poll()) {

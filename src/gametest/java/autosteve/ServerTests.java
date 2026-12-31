@@ -14,6 +14,8 @@ class ServerTests extends GameSuite {
 	void run() {
 		test("the official MCP client can connect and call a tool", this::officialClientWorks);
 		test("an app that can only start a program connects through the bridge", this::bridgeWorks);
+		test("the relay answers with the message's own id", this::relayFindsTheId);
+		test("turning the server off gives control back", this::offTakesControlBack);
 		test("callers without the token and web pages are refused", this::refusesStrangers);
 	}
 
@@ -30,6 +32,10 @@ class ServerTests extends GameSuite {
 		List<String> command = new ArrayList<>(List.of("node", System.getProperty("autosteve.sdkClient"), "stdio",
 				server.get("command").getAsString()));
 		server.getAsJsonArray("args").forEach(arg -> command.add(arg.getAsString()));
+		check(!command.toString().contains(mcp.token), "the token is in the arguments");
+		// The SDK passes its environment on to nothing, so hand the program its token the way the settings say.
+		command.add(3, "env");
+		command.add(4, "AUTOSTEVE_TOKEN=" + server.getAsJsonObject("env").get("AUTOSTEVE_TOKEN").getAsString());
 		sdkClient(command.toArray(String[]::new));
 	}
 
@@ -43,6 +49,26 @@ class ServerTests extends GameSuite {
 		} catch (IOException e) {
 			throw new AssertionError(e);
 		}
+	}
+
+	private void relayFindsTheId() {
+		String id = Bridge.id("{\"params\":{\"id\":57,\"text\":\"\\\"id\\\":9\"},\"method\":\"x\",\"id\":4}");
+		check("4".equals(id), id);
+		check(Bridge.id("{\"method\":\"notifications/initialized\"}") == null, "a notification has no id");
+	}
+
+	private void offTakesControlBack() {
+		check(call("status", "{}").json().get("control").getAsString().equals("model"), "the test needs the model in control");
+		sendCommand("autosteve off");
+		sendCommand("autosteve on");
+		check(call("status", "{}").json().get("control").getAsString().equals("user"), "still in control");
+		game.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_K);
+		game.waitTicks(5);
+	}
+
+	private static void sendCommand(String command) {
+		game.runOnClient(client -> client.player.connection.sendCommand(command));
+		game.waitTicks(5);
 	}
 
 	private void refusesStrangers() {

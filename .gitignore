@@ -3,3 +3,4 @@ build/
 libs/
 run/
 node_modules/
+.mcp.json

@@ -95,7 +95,8 @@ final class McpServer {
 		if (!save(config)) {
 			return "Could not save the settings, so AutoSteve stays off.";
 		}
-		if (server == null && !listen(config)) {
+		close(); // the settings file may have changed since the server started
+		if (!listen(config)) {
 			return "Port " + port(config) + " is in use. Change \"port\" in config/autosteve.json.";
 		}
 		// The clipboard, not the chat: chat is written to the log and shows up in recordings.
@@ -124,8 +125,11 @@ final class McpServer {
 			args.add(ownJar());
 			args.add(Bridge.class.getName());
 			args.add(url);
-			args.add(token);
 			server.add("args", args);
+			// In the environment, where other users of this computer cannot read it, unlike the arguments.
+			JsonObject env = new JsonObject();
+			env.addProperty("AUTOSTEVE_TOKEN", token);
+			server.add("env", env);
 		} else {
 			server.addProperty("type", "http");
 			server.addProperty("url", url);
@@ -145,7 +149,7 @@ final class McpServer {
 		config.addProperty("enabled", false);
 		boolean saved = save(config);
 		close();
-		tools.call("stop", new JsonObject());
+		tools.takeBack();
 		return saved ? "AutoSteve is off. Nothing can connect." : "AutoSteve is off for now, but that could not be saved.";
 	}
 
@@ -249,8 +253,9 @@ final class McpServer {
 
 	private JsonObject initialized(JsonObject params) {
 		JsonObject result = new JsonObject();
-		result.addProperty("protocolVersion",
-				params.has("protocolVersion") ? params.get("protocolVersion").getAsString() : "2025-06-18");
+		// Older versions allow batched messages, which are not supported, so they are offered a newer one.
+		String asked = params.has("protocolVersion") ? params.get("protocolVersion").getAsString() : "";
+		result.addProperty("protocolVersion", asked.equals("2025-11-25") ? asked : "2025-06-18");
 		JsonObject capabilities = new JsonObject();
 		capabilities.add("tools", new JsonObject());
 		result.add("capabilities", capabilities);
@@ -269,7 +274,7 @@ final class McpServer {
 				.exceptionally(e -> Tools.error("Invalid arguments."));
 		running.put(id, call);
 		JsonObject reply = call.join();
-		running.remove(id);
+		running.remove(id, call);
 
 		JsonObject text = new JsonObject();
 		text.addProperty("type", "text");

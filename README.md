@@ -12,15 +12,14 @@ server: many public servers ban automation.
 ## Install
 
 1. Install Fabric Loader 0.20.1+ for Minecraft 26.3.
-2. Put `autosteve-0.1.0.jar` and Fabric API for 26.3 in the `mods` folder. Baritone is inside the AutoSteve jar; if you
-   already have it as a separate mod, the newer copy is used.
+2. Put `autosteve-0.1.0.jar` and Fabric API for 26.3 in the `mods` folder. Baritone is inside the AutoSteve jar; if you already have it as a separate mod, it must be the 1.20 "api" jar.
 3. Join a world and type one of these. It turns the server on and copies what your AI app needs:
 
 | Command | Copies | For |
 |---|---|---|
-| `/autosteve on` | MCP settings with a local web address | Cursor, Cline and most MCP apps |
+| `/autosteve on` | MCP settings with a local web address (`"type": "http"`) | apps that connect to a web address; if yours rejects it, use `stdio` |
 | `/autosteve on claude` | a `claude mcp add` command | Claude Code |
-| `/autosteve on stdio` | MCP settings that start a small relay, using the game's own Java | apps that can only start a program |
+| `/autosteve on stdio` | MCP settings that start a small relay, using the game's own Java | apps that start a program, such as Cline |
 
 4. Paste it into your app (for Claude Code, into a terminal in the folder where you want the tools). You do this once.
 
@@ -75,6 +74,8 @@ Moving, chat, commands and the K key can never be approved. Approvals are saved 
 
 ## Fair play
 
+`mine` may move a tool from your backpack to your hand, swapping places with what you held.
+
 `look` casts lines of sight from your character's eyes; `find` and `mine` only know what those reached. Things to know:
 
 - Sight passes through water, glass, bars and things you can walk through. Everything else hides what is behind it.
@@ -88,6 +89,8 @@ Moving, chat, commands and the K key can never be approved. Approvals are saved 
 - It only listens on `127.0.0.1` (this computer), only answers callers with your secret token, and refuses web pages.
 - While it is on, the connected AI can read what your character can see, your inventory, mods and controls, even before
   you press K. What it reads goes to whoever runs that AI (with Claude Code, Anthropic). Acting needs K.
+- The `claude mcp add` command contains the token, so it stays in your shell history, and other users of this computer
+  can see it while the command runs.
 - The token is in `config/autosteve.json`. Delete that file to get a new one; change `port` there if 25599 is taken.
 
 ## Develop

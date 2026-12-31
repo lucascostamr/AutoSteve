@@ -21,14 +21,15 @@ public final class Bridge {
 	private Bridge() {
 	}
 
-	/** @param args the server's address and token */
+	/** @param args the server's address. The token comes in AUTOSTEVE_TOKEN. */
 	public static void main(String[] args) throws IOException {
 		HttpClient http = HttpClient.newHttpClient();
+		String token = System.getenv("AUTOSTEVE_TOKEN");
 		BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
 		PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
 		List<CompletableFuture<Void>> running = new ArrayList<>();
 		for (String line = in.readLine(); line != null; line = in.readLine()) {
-			HttpRequest request = HttpRequest.newBuilder(URI.create(args[0])).header("Authorization", "Bearer " + args[1])
+			HttpRequest request = HttpRequest.newBuilder(URI.create(args[0])).header("Authorization", "Bearer " + token)
 					.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(line)).build();
 			String sent = line;
 			// Without waiting, so that a cancellation can follow a call that has not been answered.
@@ -47,10 +48,33 @@ public final class Bridge {
 		running.forEach(CompletableFuture::join);
 	}
 
+	/** The message's own id, as written. Ids inside its parameters do not count. */
+	static String id(String message) {
+		var tokens = java.util.regex.Pattern.compile("\"(?:\\\\.|[^\"\\\\])*\"|[{}\\[\\]:,]|[^{}\\[\\]:,\"\\s]+").matcher(message);
+		int depth = 0;
+		String previous = "";
+		String key = "";
+		while (tokens.find()) {
+			String token = tokens.group();
+			if (depth == 1 && previous.equals(":") && key.equals("\"id\"")) {
+				return token;
+			}
+			if (token.equals("{") || token.equals("[")) {
+				depth++;
+			} else if (token.equals("}") || token.equals("]")) {
+				depth--;
+			} else if (token.equals(":")) {
+				key = previous;
+			}
+			previous = token;
+		}
+		return null;
+	}
+
 	/** An error answer for the message, or null if it did not ask for an answer. */
 	private static String unreachable(String message) {
-		var id = java.util.regex.Pattern.compile("\"id\"\\s*:\\s*(\\d+|\"[^\"\\\\]*\")").matcher(message);
-		return !id.find() ? null : "{\"jsonrpc\":\"2.0\",\"id\":" + id.group(1) + ",\"error\":{\"code\":-32000,\"message\":"
+		String id = id(message);
+		return id == null ? null : "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"error\":{\"code\":-32000,\"message\":"
 				+ "\"Minecraft is not reachable. Ask the user to start it and type /autosteve on.\"}}";
 	}
 }
