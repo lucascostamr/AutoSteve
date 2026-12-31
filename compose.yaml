@@ -1,0 +1,9 @@
+services:
+  dev:
+    build: .
+    init: true # xvfb-run hangs forever as PID 1
+    volumes:
+      - .:/work
+      - cache:/cache
+volumes:
+  cache:
