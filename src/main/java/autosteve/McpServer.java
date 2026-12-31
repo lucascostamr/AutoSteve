@@ -10,9 +10,9 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -47,7 +47,9 @@ final class McpServer {
 	private final Minecraft client;
 	private final Tools tools;
 	private final Path file = FabricLoader.getInstance().getConfigDir().resolve("autosteve.json");
-	private final JsonArray toolList = loadToolList();
+	private final JsonArray toolList = JsonParser.parseString(resource("tools.json")).getAsJsonArray();
+	/** How this server behaves, for models that have never used it. */
+	private final String instructions = resource("instructions.txt");
 	/** Calls still being answered, by their JSON-RPC id, so that cancelling one can stop what it started. */
 	private final Map<String, CompletableFuture<JsonObject>> running = new ConcurrentHashMap<>();
 	private HttpServer server;
@@ -58,9 +60,15 @@ final class McpServer {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
 				ClientCommands.literal("autosteve")
 						.then(ClientCommands.literal("on").executes(run -> {
-							run.getSource().sendFeedback(Component.literal(turnOn()));
+							run.getSource().sendFeedback(Component.literal(turnOn("json")));
 							return 1;
-						}))
+						}).then(ClientCommands.literal("claude").executes(run -> {
+							run.getSource().sendFeedback(Component.literal(turnOn("claude")));
+							return 1;
+						})).then(ClientCommands.literal("stdio").executes(run -> {
+							run.getSource().sendFeedback(Component.literal(turnOn("stdio")));
+							return 1;
+						})))
 						.then(ClientCommands.literal("off").executes(run -> {
 							run.getSource().sendFeedback(Component.literal(turnOff()));
 							return 1;
@@ -72,8 +80,11 @@ final class McpServer {
 		}
 	}
 
-	/** @return what happened, for the user */
-	private String turnOn() {
+	/**
+	 * @param setup which form of the connection to copy
+	 * @return what happened, for the user
+	 */
+	private String turnOn(String setup) {
 		JsonObject config = config();
 		if (!config.has("token")) {
 			byte[] token = new byte[32];
@@ -88,10 +99,45 @@ final class McpServer {
 			return "Port " + port(config) + " is in use. Change \"port\" in config/autosteve.json.";
 		}
 		// The clipboard, not the chat: chat is written to the log and shows up in recordings.
-		client.keyboardHandler.setClipboard("claude mcp add --transport http autosteve http://127.0.0.1:" + port(config)
-				+ "/mcp --header \"Authorization: Bearer " + config.get("token").getAsString() + "\"");
-		return "AutoSteve is on. The command that connects Claude Code is in your clipboard: paste it in a terminal."
-				+ " It holds a secret, so do not share it.";
+		client.keyboardHandler.setClipboard(connection(setup, "http://127.0.0.1:" + port(config) + "/mcp",
+				config.get("token").getAsString()));
+		String what = switch (setup) {
+			case "claude" -> "The command for Claude Code is in your clipboard: paste it in a terminal.";
+			case "stdio" -> "The MCP settings for apps that start a program are in your clipboard: paste them into your AI app.";
+			default -> "The MCP settings are in your clipboard: paste them into your AI app."
+					+ " For Claude Code use /autosteve on claude, and if your app cannot use a web address, /autosteve on stdio.";
+		};
+		return "AutoSteve is on. " + what + " They hold a secret, so do not share them.";
+	}
+
+	/** What an AI app needs to connect, in the form it takes. */
+	private static String connection(String setup, String url, String token) {
+		if (setup.equals("claude")) {
+			return "claude mcp add --transport http autosteve " + url + " --header \"Authorization: Bearer " + token + "\"";
+		}
+		JsonObject server = new JsonObject();
+		if (setup.equals("stdio")) {
+			// The Java the game runs on, so there is nothing to install.
+			server.addProperty("command", Path.of(System.getProperty("java.home"), "bin", "java").toString());
+			JsonArray args = new JsonArray();
+			args.add("-cp");
+			args.add(ownJar());
+			args.add(Bridge.class.getName());
+			args.add(url);
+			args.add(token);
+			server.add("args", args);
+		} else {
+			server.addProperty("type", "http");
+			server.addProperty("url", url);
+			JsonObject headers = new JsonObject();
+			headers.addProperty("Authorization", "Bearer " + token);
+			server.add("headers", headers);
+		}
+		JsonObject servers = new JsonObject();
+		servers.add("autosteve", server);
+		JsonObject settings = new JsonObject();
+		settings.add("mcpServers", servers);
+		return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(settings);
 	}
 
 	private String turnOff() {
@@ -201,7 +247,7 @@ final class McpServer {
 		return response;
 	}
 
-	private static JsonObject initialized(JsonObject params) {
+	private JsonObject initialized(JsonObject params) {
 		JsonObject result = new JsonObject();
 		result.addProperty("protocolVersion",
 				params.has("protocolVersion") ? params.get("protocolVersion").getAsString() : "2025-06-18");
@@ -213,6 +259,7 @@ final class McpServer {
 		info.addProperty("version", FabricLoader.getInstance().getModContainer("autosteve")
 				.map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("unknown"));
 		result.add("serverInfo", info);
+		result.addProperty("instructions", instructions);
 		return result;
 	}
 
@@ -233,6 +280,15 @@ final class McpServer {
 		result.add("content", content);
 		result.addProperty("isError", reply.has("error"));
 		return result;
+	}
+
+	/** Where the game loaded this mod from, which is what the relay has to be started from. */
+	private static String ownJar() {
+		try {
+			return Path.of(Bridge.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString();
+		} catch (URISyntaxException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private static int port(JsonObject config) {
@@ -263,11 +319,11 @@ final class McpServer {
 		}
 	}
 
-	private static JsonArray loadToolList() {
-		try (InputStream in = McpServer.class.getResourceAsStream("/assets/autosteve/tools.json")) {
-			return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonArray();
+	private static String resource(String name) {
+		try (InputStream in = McpServer.class.getResourceAsStream("/assets/autosteve/" + name)) {
+			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		} catch (IOException e) {
-			throw new IllegalStateException("The list of tools is missing from the jar", e);
+			throw new IllegalStateException(name + " is missing from the jar", e);
 		}
 	}
 }

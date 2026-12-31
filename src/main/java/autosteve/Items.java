@@ -1,7 +1,5 @@
 package autosteve;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
@@ -16,16 +14,16 @@ final class Items {
 	/**
 	 * With a menu open, slots are its menu_slot numbers. Without one, they are the numbers the inventory tool gives.
 	 *
-	 * @param to null to shift-click, "drop" to throw out, or a slot number
+	 * @param to a slot number, or null to shift-click
+	 * @param drop throw it out instead
 	 * @param count null for the whole stack
 	 * @return why nothing was moved, or null
 	 */
-	static String move(Minecraft client, int from, JsonElement to, Integer count) {
+	static String move(Minecraft client, int from, Integer to, boolean drop, Integer count) {
 		AbstractContainerMenu menu = client.player.containerMenu;
 		boolean inventory = menu == client.player.inventoryMenu;
-		boolean drop = to != null && to.getAsString().equals("drop");
 		int source = inventory ? inventorySlot(from) : from;
-		int target = to == null || drop ? -1 : inventory ? inventorySlot(to.getAsInt()) : to.getAsInt();
+		int target = to == null || drop ? -1 : inventory ? inventorySlot(to) : to;
 		if (source < 0 || source >= menu.slots.size() || to != null && !drop && (target < 0 || target >= menu.slots.size())) {
 			return "There is no such slot.";
 		}

@@ -46,7 +46,7 @@ import net.minecraft.world.phys.Vec3;
 final class Eyes {
 	private static final int MAX_RANGE = 48;
 	private static final int MAX_MEMORY = 100_000;
-	private static final int POSITIONS_PER_BLOCK = 8;
+	private static final int POSITIONS_PER_BLOCK = 4;
 
 	record Seen(String id, long nanos) {
 	}
@@ -374,7 +374,7 @@ final class Eyes {
 		visible.sort(Comparator.<Entity, Boolean>comparing(entity -> !(entity instanceof LivingEntity))
 				.thenComparingDouble(player::distanceTo));
 		JsonArray entities = new JsonArray();
-		visible.stream().limit(40).forEach(entity -> {
+		visible.stream().limit(20).forEach(entity -> {
 			JsonObject seen = new JsonObject();
 			reported.add(entity.getId());
 			seen.addProperty("id", entity.getId());

@@ -52,7 +52,7 @@ class ActionTests extends GameSuite {
 		call("look", "{}");
 		String reply = finish("mine", "{\"blocks\":[[5,-60,10]]}").toString();
 		check(reply.contains("\"mined\":0") && reply.contains("tool"), reply);
-		command("give @a wooden_pickaxe");
+		command("item replace entity @a inventory.3 with wooden_pickaxe");
 		game.waitTicks(5);
 		reply = finish("mine", "{\"blocks\":[[5,-60,10]]}").toString();
 		check(reply.contains("\"mined\":1"), reply);

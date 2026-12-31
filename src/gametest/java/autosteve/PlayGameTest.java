@@ -59,7 +59,10 @@ public class PlayGameTest extends GameSuite implements FabricClientGameTest {
 		try {
 			String token = JsonParser.parseString(Files.readString(file)).getAsJsonObject().get("token").getAsString();
 			String copied = game.computeOnClient(client -> client.keyboardHandler.getClipboard());
-			check(copied.startsWith("claude mcp add --transport http autosteve ") && copied.contains(token), "clipboard: " + copied.length());
+			check(copied.contains("\"mcpServers\"") && copied.contains("/mcp") && copied.contains("Bearer " + token), "settings: " + copied.length());
+			sendCommand("autosteve on claude");
+			copied = game.computeOnClient(client -> client.keyboardHandler.getClipboard());
+			check(copied.startsWith("claude mcp add --transport http autosteve ") && copied.contains(token), "command: " + copied.length());
 			System.out.println("PASSED the server only listens once turned on, and copies the connect command");
 			return new McpClient("http://127.0.0.1:25599/mcp", token);
 		} catch (IOException e) {

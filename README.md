@@ -14,8 +14,18 @@ server: many public servers ban automation.
 1. Install Fabric Loader 0.20.1+ for Minecraft 26.3.
 2. Put `autosteve-0.1.0.jar` and Fabric API for 26.3 in the `mods` folder. Baritone is inside the AutoSteve jar; if you
    already have it as a separate mod, the newer copy is used.
-3. Join a world and type `/autosteve on`. The command that connects Claude Code is now in your clipboard.
-4. Paste it in a terminal, in the folder where you want the tools, and run `claude` there.
+3. Join a world and type one of these. It turns the server on and copies what your AI app needs:
+
+| Command | Copies | For |
+|---|---|---|
+| `/autosteve on` | MCP settings with a local web address | Cursor, Cline and most MCP apps |
+| `/autosteve on claude` | a `claude mcp add` command | Claude Code |
+| `/autosteve on stdio` | MCP settings that start a small relay, using the game's own Java | apps that can only start a program |
+
+4. Paste it into your app (for Claude Code, into a terminal in the folder where you want the tools). You do this once.
+
+Any model that is good at using tools should work, through an app that supports MCP. The server tells the model how to
+use it, so no special prompt is needed.
 
 `/autosteve off` closes the connection again. The game remembers the setting.
 

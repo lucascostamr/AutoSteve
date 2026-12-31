@@ -8,16 +8,16 @@
 
 ## Description
 
-AutoSteve lets an AI assistant such as Claude Code play Minecraft **as you**: walk, mine, build, craft, use chests and
+AutoSteve lets an AI assistant, through any app that supports MCP, play Minecraft **as you**: walk, mine, build, craft, use chests and
 furnaces, eat and fight monsters. Press **K** to hand over control; move or press K to take it back.
 
 **Fair play:** the AI only knows the blocks your character has had in sight. No X-ray. It never attacks players.
 
 **Setup**
 1. Install Fabric API and this mod.
-2. In a world, type `/autosteve on`.
-3. Paste the copied command in a terminal to connect Claude Code. Other MCP clients with HTTP support can connect with
-   the same address and token.
+2. In a world, type `/autosteve on` (most MCP apps), `/autosteve on claude` (Claude Code) or `/autosteve on stdio`
+   (apps that can only start a program).
+3. Paste what was copied into your AI app. You do this once.
 
 You need your own AI client and account. The AI thinks for a few seconds between actions.
 

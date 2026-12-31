@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -101,7 +102,7 @@ final class MineTask extends Task {
 			stopWalking();
 		}
 		if (!breaking && !holdBestTool(state)) {
-			skip(pos, "no tool in the hotbar that would make it drop");
+			skip(pos, "you carry no tool that would make it drop");
 			return null;
 		}
 		if (!breaking) {
@@ -153,17 +154,26 @@ final class MineTask extends Task {
 		return null;
 	}
 
+	/** Takes the best carried tool in hand, from the backpack if need be. */
 	private boolean holdBestTool(BlockState state) {
 		var inventory = client.player.getInventory();
-		int best = java.util.stream.IntStream.range(0, 9).boxed()
+		// The backpack is out of reach while another menu is open.
+		int slots = client.player.containerMenu == client.player.inventoryMenu ? 36 : 9;
+		int best = java.util.stream.IntStream.range(0, slots).boxed()
 				.max(Comparator.<Integer, Boolean>comparing(slot -> drops(inventory.getItem(slot), state))
 						.thenComparing(slot -> inventory.getItem(slot).getDestroySpeed(state))
-						.thenComparing(slot -> slot == inventory.getSelectedSlot()))
+						.thenComparing(slot -> slot == inventory.getSelectedSlot())
+						.thenComparing(slot -> slot < 9))
 				.orElseThrow();
 		if (!drops(inventory.getItem(best), state)) {
 			return false;
 		}
-		inventory.setSelectedSlot(best);
+		if (best < 9) {
+			inventory.setSelectedSlot(best);
+		} else {
+			client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId, best, inventory.getSelectedSlot(),
+					ContainerInput.SWAP, client.player);
+		}
 		return true;
 	}
 

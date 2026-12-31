@@ -183,7 +183,7 @@ class SurvivalTests extends GameSuite {
 		command("give @a dirt 10");
 		game.waitTicks(10);
 		call("move_item", "{\"from\":0}");
-		call("move_item", "{\"from\":1,\"to\":\"drop\",\"count\":4}");
+		call("move_item", "{\"from\":1,\"drop\":true,\"count\":4}");
 		game.waitTicks(10);
 		check(call("status", "{}").json().get("armor").getAsInt() == 2, call("status", "{}").text());
 		check(count("minecraft:dirt") == 6, call("inventory", "{}").text());

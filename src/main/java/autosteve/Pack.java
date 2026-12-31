@@ -40,8 +40,11 @@ final class Pack {
 					entry.addProperty("id", mod.getId());
 					entry.addProperty("name", mod.getName());
 					entry.addProperty("version", mod.getVersion().getFriendlyString());
-					String description = mod.getDescription();
-					entry.addProperty("description", description.length() > 200 ? description.substring(0, 200) : description);
+					// Descriptions of a whole modpack would be thousands of words, so only for a search.
+					if (!query.isEmpty()) {
+						String description = mod.getDescription();
+						entry.addProperty("description", description.length() > 200 ? description.substring(0, 200) : description);
+					}
 					mods.add(entry);
 				});
 		JsonObject reply = new JsonObject();
@@ -61,9 +64,12 @@ final class Pack {
 			JsonObject entry = new JsonObject();
 			entry.addProperty("id", id);
 			entry.addProperty("name", name);
-			entry.addProperty("category", category);
-			entry.addProperty("key", mapping.isUnbound() ? "not set" : mapping.getTranslatedKeyMessage().getString());
-			entry.addProperty("approved", approvals.approved(id));
+			if (!mapping.isUnbound()) {
+				entry.addProperty("key", mapping.getTranslatedKeyMessage().getString());
+			}
+			if (approvals.approved(id)) {
+				entry.addProperty("approved", true);
+			}
 			keys.add(entry);
 		}
 		JsonObject reply = new JsonObject();

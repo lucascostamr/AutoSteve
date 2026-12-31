@@ -300,9 +300,22 @@ final class Pilot {
 	}
 
 	private JsonObject result(String outcome) {
+		// Only what may have changed or needs attention: every word here is paid for again on each action.
+		JsonObject status = status();
 		JsonObject reply = new JsonObject();
 		reply.addProperty("result", outcome);
-		status().asMap().forEach(reply::add);
+		for (String name : new String[] {"position", "health", "food"}) {
+			reply.add(name, status.get(name));
+		}
+		if (userInControl) {
+			reply.add("control", status.get("control"));
+		}
+		if (status.get("air").getAsInt() < 100) {
+			reply.add("air", status.get("air"));
+		}
+		if (!status.getAsJsonArray("threats").isEmpty()) {
+			reply.add("threats", status.get("threats"));
+		}
 		return reply;
 	}
 

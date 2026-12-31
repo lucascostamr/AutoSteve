@@ -164,7 +164,8 @@ final class Tools {
 			return refusal;
 		}
 		Integer count = args.has("count") ? args.get("count").getAsInt() : null;
-		String problem = Items.move(client, args.get("from").getAsInt(), args.get("to"), count);
+		Integer to = args.has("to") ? args.get("to").getAsInt() : null;
+		String problem = Items.move(client, args.get("from").getAsInt(), to, flag(args, "drop"), count);
 		return problem != null ? error(problem) : client.gui.screen() == null ? pack.inventory() : menus.read();
 	}
 
