@@ -11,12 +11,14 @@ import net.minecraft.core.BlockPos;
 /** The only way in for the model. Anything not listed here is refused. */
 final class Tools {
 	private final Pilot pilot;
+	private final Eyes eyes;
 	private final KeyMapping controlKey;
 	private final Minecraft client;
 	/** Not the client's own task queue: that one is emptied when a world closes, which would leave calls unanswered. */
 	private final Queue<Runnable> calls = new ConcurrentLinkedQueue<>();
 
-	Tools(Pilot pilot, KeyMapping controlKey, Minecraft client) {
+	Tools(Pilot pilot, Eyes eyes, KeyMapping controlKey, Minecraft client) {
+		this.eyes = eyes;
 		this.controlKey = controlKey;
 		this.pilot = pilot;
 		this.client = client;
@@ -28,6 +30,7 @@ final class Tools {
 	}
 
 	void tick() {
+		eyes.forgetOtherWorlds();
 		for (Runnable call = calls.poll(); call != null; call = calls.poll()) {
 			call.run();
 		}
@@ -41,6 +44,8 @@ final class Tools {
 			case "status" -> done(pilot.status());
 			case "stop" -> done(pilot.stop());
 			case "go_to" -> goTo(args);
+			case "look" -> done(eyes.look(args.has("direction") ? args.get("direction").getAsString() : null));
+			case "find" -> done(eyes.find(args.get("block").getAsString()));
 			default -> done(error("Unknown tool."));
 		};
 	}

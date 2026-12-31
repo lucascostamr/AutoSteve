@@ -11,6 +11,6 @@ run=$!
 while kill -0 $run 2>/dev/null && ! grep -qE 'ALL GAME TESTS PASSED|Failed to create backend OpenGL' "$log"; do sleep 1; done
 sleep 3 # let the game finish stopping
 kill $run 2>/dev/null
-grep -E 'PASSED|error:|Unexpected:|Failed to create|Timed out|went wrong|gametest.*(Exception|Error)|^Caused by' "$log" | sort -u | cut -c1-600 | head -20
+grep -E 'PASSED|error:|Unexpected:|Failed to create|Timed out|went wrong|gametest.*(Exception|Error)|^Caused by' "$log" | sort -u | cut -c1-600 | head -80
 grep -q 'ALL GAME TESTS PASSED' "$log" || exit 1
 [ ! -e "$XDG_RUNTIME_DIR/minecraft-mcp.sock" ] || { echo 'FAILED: the socket outlived the game'; exit 1; }
