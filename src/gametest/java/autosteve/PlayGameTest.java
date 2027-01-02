@@ -24,6 +24,7 @@ public class PlayGameTest extends GameSuite {
 			new SightTests().run();
 			new PackTests().run();
 			new KeyTests().run();
+			new ScreenTests().run();
 			new ActionTests().run();
 			new SurvivalTests().run();
 			new ServerTests().run();

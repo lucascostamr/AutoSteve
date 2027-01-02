@@ -73,6 +73,8 @@ final class Tools {
 			case "item_info" -> done(pack.itemInfo(args.get("slot").getAsInt()));
 			case "screen" -> done(menus.read());
 			case "close_screen" -> done(pilot.userInControl() ? notInControl() : menus.close());
+			case "screenshot" -> done(menus.screenshot());
+			case "click" -> done(click(args));
 			case "press_key" -> done(pressKey(text(args, "id")));
 			case "mine" -> mine(args);
 			case "craft" -> craft(args);
@@ -220,6 +222,12 @@ final class Tools {
 	private JsonObject notInControl() {
 		return error("The user is in control. Ask them to press " + controlKey.getTranslatedKeyMessage().getString()
 				+ " in the game to hand over.");
+	}
+
+	private JsonObject click(JsonObject args) {
+		JsonObject refusal = cannotAct();
+		return refusal != null ? refusal
+				: menus.click(args.get("x").getAsInt(), args.get("y").getAsInt(), flag(args, "right"));
 	}
 
 	private JsonObject pressKey(String id) {

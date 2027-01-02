@@ -39,6 +39,8 @@ import org.slf4j.LoggerFactory;
  * only after the user turned it on, and only to callers that know the token.
  */
 final class McpServer {
+	/** The key of a reply under which a tool puts a PNG, in base64. */
+	static final String IMAGE = "image";
 	private static final Logger LOG = LoggerFactory.getLogger("autosteve");
 	private static final Gson GSON = new GsonBuilder().serializeNulls().create();
 	private static final int DEFAULT_PORT = 25599;
@@ -276,11 +278,20 @@ final class McpServer {
 		JsonObject reply = call.join();
 		running.remove(id, call);
 
+		// A picture goes as one, so that the model sees it instead of reading it.
+		JsonElement image = reply.remove(IMAGE);
 		JsonObject text = new JsonObject();
 		text.addProperty("type", "text");
 		text.addProperty("text", GSON.toJson(reply));
 		JsonArray content = new JsonArray();
 		content.add(text);
+		if (image != null) {
+			JsonObject picture = new JsonObject();
+			picture.addProperty("type", "image");
+			picture.add("data", image);
+			picture.addProperty("mimeType", "image/png");
+			content.add(picture);
+		}
 		JsonObject result = new JsonObject();
 		result.add("content", content);
 		result.addProperty("isError", reply.has("error"));

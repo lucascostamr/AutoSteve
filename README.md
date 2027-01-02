@@ -53,6 +53,8 @@ singleplayer. Close any open screen before taking over: keys do not reach the mo
 | `move_item` | moves or drops stacks, in the inventory or an open chest or furnace | yes |
 | `respawn` | comes back after dying | yes |
 | `press_key` | presses one approved control | yes |
+| `screenshot` | a picture of the open menu, for menus that cannot be read as text | |
+| `click` | clicks in the open menu, such as a move in a Cobblemon battle. Not in chat, books, confirmations or the game's own menus | yes |
 | `close_screen` | closes the open menu, except the game menu | yes |
 | `stop` | ends the current action | |
 

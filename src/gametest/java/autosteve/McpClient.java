@@ -10,7 +10,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Talks to the mod's MCP server over HTTP. A separate test checks that the official MCP client can, too. */
 final class McpClient implements AutoCloseable {
-	record Result(boolean error, String text) {
+	record Result(boolean error, String text, String image) {
 		JsonObject json() {
 			return JsonParser.parseString(text).getAsJsonObject();
 		}
@@ -30,8 +30,9 @@ final class McpClient implements AutoCloseable {
 		return post("{\"jsonrpc\":\"2.0\",\"id\":" + ++lastId + ",\"method\":\"tools/call\",\"params\":{\"name\":\""
 				+ tool + "\",\"arguments\":" + arguments + "}}").thenApply(response -> {
 					JsonObject result = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonObject("result");
-					return new Result(result.get("isError").getAsBoolean(),
-							result.getAsJsonArray("content").get(0).getAsJsonObject().get("text").getAsString());
+					var content = result.getAsJsonArray("content");
+					return new Result(result.get("isError").getAsBoolean(), content.get(0).getAsJsonObject().get("text").getAsString(),
+							content.size() > 1 ? content.get(1).getAsJsonObject().get("data").getAsString() : null);
 				});
 	}
 

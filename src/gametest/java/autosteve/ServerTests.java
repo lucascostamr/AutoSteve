@@ -45,7 +45,7 @@ class ServerTests extends GameSuite {
 					.redirectError(ProcessBuilder.Redirect.INHERIT).start();
 			game.waitFor(client -> !process.isAlive(), 20 * 30);
 			String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-			check(process.exitValue() == 0 && output.contains("tools=20") && output.contains("health") && output.contains("instructions=true"), output);
+			check(process.exitValue() == 0 && output.contains("tools=22") && output.contains("health") && output.contains("instructions=true"), output);
 		} catch (IOException e) {
 			throw new AssertionError(e);
 		}
