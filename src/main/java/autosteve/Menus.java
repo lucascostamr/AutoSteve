@@ -1,5 +1,10 @@
 package autosteve;
 
+import net.minecraft.client.gui.screens.reporting.AbstractReportScreen;
+import net.minecraft.client.gui.screens.social.SocialInteractionsScreen;
+import net.minecraft.client.gui.screens.inventory.JigsawBlockEditScreen;
+import net.minecraft.client.gui.screens.inventory.StructureBlockEditScreen;
+import java.util.concurrent.CompletableFuture;
 import autosteve.mixin.MouseHandlerAccessor;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -88,25 +93,78 @@ final class Menus {
 		}
 	}
 
+	/** A click that waits for the game to draw a frame with the cursor on the spot. */
+	private record Pending(Screen screen, int x, int y, boolean right, CompletableFuture<JsonObject> reply) {
+	}
+
+	private static final int TICKS_TO_HOVER = 2;
+
+	private Pending pending;
+	private int hovered;
+
 	/** Clicks a point of the open menu, given in the pixels of screenshot. */
-	JsonObject click(int x, int y, boolean right) {
-		Screen screen = client.screen;
-		if (screen == null) {
-			return Tools.error("No menu is open.");
+	CompletableFuture<JsonObject> click(int x, int y, boolean right) {
+		String refusal = cannotClick(x, y);
+		if (pending != null) {
+			refusal = "The last click is still on its way.";
 		}
-		if (usersOnly(screen)) {
-			return Tools.error("This menu is only for the user to click. Ask them to do it, or close_screen.");
+		if (refusal != null) {
+			return CompletableFuture.completedFuture(Tools.error(refusal));
 		}
-		if (x < 0 || y < 0 || x >= pictureWidth() || y >= pictureHeight()) {
-			return Tools.error("That is outside the picture of screenshot.");
+		pending = new Pending(client.screen, x, y, right, new CompletableFuture<>());
+		hovered = 0;
+		// Many buttons only take a click once they have been drawn with the cursor over them.
+		moveCursor(x, y);
+		return pending.reply();
+	}
+
+	/** @param userInControl whether the user has taken over since the click was asked for */
+	void tick(boolean userInControl) {
+		if (pending == null || ++hovered < TICKS_TO_HOVER && !userInControl) {
+			return;
 		}
+		Pending click = pending;
+		pending = null;
+		click.reply().complete(userInControl ? Tools.error("The user took over.")
+				: client.screen != click.screen() ? Tools.error("The menu changed before the click. Take a screenshot.")
+				: press(click));
+	}
+
+	private String cannotClick(int x, int y) {
+		if (client.screen == null) {
+			return "No menu is open.";
+		}
+		if (usersOnly(client.screen)) {
+			return "This menu is only for the user to click. Ask them to do it, or close_screen.";
+		}
+		if (client.getWindow().getScreenWidth() == 0 || client.getWindow().getScreenHeight() == 0) {
+			return "The game window is minimized. Ask the user to restore it.";
+		}
+		return x < 0 || y < 0 || x >= pictureWidth() || y >= pictureHeight() ? "That is outside the picture of screenshot." : null;
+	}
+
+	private void moveCursor(int x, int y) {
 		MouseHandlerAccessor mouse = (MouseHandlerAccessor) client.mouseHandler;
 		Window window = client.getWindow();
 		mouse.setXpos((x + 0.5) * window.getScreenWidth() / pictureWidth());
 		mouse.setYpos((y + 0.5) * window.getScreenHeight() / pictureHeight());
-		int button = right ? InputConstants.MOUSE_BUTTON_RIGHT : InputConstants.MOUSE_BUTTON_LEFT;
-		mouse.press(window.getWindow(), button, InputConstants.PRESS, 0);
-		mouse.press(window.getWindow(), button, InputConstants.RELEASE, 0);
+	}
+
+	private JsonObject press(Pending click) {
+		// Checked again, and the cursor put back, since the window and the real mouse may have moved meanwhile.
+		String refusal = cannotClick(click.x(), click.y());
+		if (refusal != null) {
+			return Tools.error(refusal);
+		}
+		moveCursor(click.x(), click.y());
+		MouseHandlerAccessor mouse = (MouseHandlerAccessor) client.mouseHandler;
+		int button = click.right() ? InputConstants.MOUSE_BUTTON_RIGHT : InputConstants.MOUSE_BUTTON_LEFT;
+		mouse.press(client.getWindow().getWindow(), button, InputConstants.PRESS, 0);
+		mouse.press(client.getWindow().getWindow(), button, InputConstants.RELEASE, 0);
+		// A menu that closes without saying it took the click would let it through to the world.
+		while (client.options.keyAttack.consumeClick() || client.options.keyUse.consumeClick()) {
+			// thrown away
+		}
 		JsonObject reply = new JsonObject();
 		reply.addProperty("clicked", true);
 		if (client.screen == null) {
@@ -126,7 +184,9 @@ final class Menus {
 				|| screen instanceof ConfirmScreen || screen instanceof ConfirmLinkScreen || screen instanceof PauseScreen
 				|| screen instanceof OptionsScreen || screen instanceof OptionsSubScreen
 				|| screen instanceof PackSelectionScreen || screen instanceof ShareToLanScreen || screen instanceof DeathScreen
-				|| screen instanceof AbstractCommandBlockEditScreen;
+				|| screen instanceof AbstractCommandBlockEditScreen || screen instanceof StructureBlockEditScreen
+				|| screen instanceof JigsawBlockEditScreen || screen instanceof SocialInteractionsScreen
+				|| screen instanceof AbstractReportScreen<?>;
 	}
 
 	private int pictureWidth() {

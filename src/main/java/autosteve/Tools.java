@@ -52,6 +52,7 @@ final class Tools {
 
 	void tick() {
 		eyes.forgetOtherWorlds();
+		menus.tick(pilot.userInControl());
 		for (Runnable call = calls.poll(); call != null; call = calls.poll()) {
 			call.run();
 		}
@@ -74,7 +75,7 @@ final class Tools {
 			case "screen" -> done(menus.read());
 			case "close_screen" -> done(pilot.userInControl() ? notInControl() : menus.close());
 			case "screenshot" -> done(menus.screenshot());
-			case "click" -> done(click(args));
+			case "click" -> click(args);
 			case "press_key" -> done(pressKey(text(args, "id")));
 			case "mine" -> mine(args);
 			case "craft" -> craft(args);
@@ -224,9 +225,9 @@ final class Tools {
 				+ " in the game to hand over.");
 	}
 
-	private JsonObject click(JsonObject args) {
+	private CompletableFuture<JsonObject> click(JsonObject args) {
 		JsonObject refusal = cannotAct();
-		return refusal != null ? refusal
+		return refusal != null ? done(refusal)
 				: menus.click(args.get("x").getAsInt(), args.get("y").getAsInt(), flag(args, "right"));
 	}
 

@@ -18,6 +18,8 @@ class ScreenTests extends GameSuite {
 	/** A red area that only takes clicks, with no widget behind it. */
 	private static final class Tiles extends Screen {
 		private final List<Integer> clicks = new ArrayList<>();
+		/** Set when drawn, as many modded buttons do: without it a click is ignored. */
+		private boolean hovered;
 
 		private Tiles() {
 			super(Component.literal("tiles"));
@@ -32,11 +34,12 @@ class ScreenTests extends GameSuite {
 		public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
 			super.render(graphics, mouseX, mouseY, delta);
 			graphics.fill(30, 20, 70, 40, 0xFFFF0000);
+			hovered = mouseX >= 30 && mouseX < 70 && mouseY >= 20 && mouseY < 40;
 		}
 
 		@Override
 		public boolean mouseClicked(double x, double y, int button) {
-			if (x >= 30 && x < 70 && y >= 20 && y < 40) {
+			if (hovered && x >= 30 && x < 70 && y >= 20 && y < 40) {
 				clicks.add(button);
 			}
 			return true;
