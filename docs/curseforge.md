@@ -37,4 +37,4 @@ First release.
 
 - Logo: `docs/logo.png` (512x512), ready to upload.
 - Real screenshots or your video for the gallery.
-- Creating the CurseForge account and project, and uploading `build/libs/autosteve-0.1.0+1.21.1.jar`.
+- Creating the CurseForge account and project, and uploading `build/libs/autosteve-0.1.1+1.21.1.jar`.
